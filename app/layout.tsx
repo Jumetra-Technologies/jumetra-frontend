@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ActivityTracker } from "@/components/activity/ActivityTracker";
 import { AdminDoor } from "@/components/admin/AdminDoor";
-import { UsageConsentBanner, UsageConsentSync } from "@/components/consent/UsageConsent";
+import { UsageConsentBanner } from "@/components/consent/UsageConsent";
 import { AuthBootstrap } from "@/components/auth/auth-bootstrap";
 import { AppShell } from "@/components/layout/sidebar";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ElasticScrollbars } from "@/components/ui/ElasticScrollbars";
 import { LabAccountSync } from "@/components/lab/LabAccountSync";
+import { ProjectsAccountSync } from "@/components/projects/ProjectsAccountSync";
 import { LearningAccountSync } from "@/components/learning/LearningAccountSync";
 import "./globals.css";
 
@@ -51,8 +52,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AuthBootstrap />
           <ElasticScrollbars />
           <LabAccountSync />
+          <ProjectsAccountSync />
           <LearningAccountSync />
-          <UsageConsentSync />
           <ActivityTracker />
           <UsageConsentBanner />
           <AdminDoor />

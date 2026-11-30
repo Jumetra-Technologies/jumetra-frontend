@@ -19,6 +19,7 @@ import { logEntry, makeId, newSession, nextLabel } from "@kiungo/core/lab/sessio
 import { parseSessionFile, sessionFileName, toSessionFile, type SessionFile } from "@kiungo/core/lab/session-file";
 import { getPart, PARTS, searchParts } from "@kiungo/core/parts";
 import type { LabNode, LabSession, LabWire, LogKind, PinRef } from "@kiungo/core/lab/types";
+import { formatQuantity, formatRange, parseQuantity } from "@kiungo/core/lab/units";
 
 export class LabError extends Error {}
 
@@ -116,10 +117,16 @@ export function partDetail(id: string) {
     tolerates_5v: p.tolerates5V,
     supply_range_v: p.supply,
     description: part?.summary,
+    // The numbers that size a build: what it draws, what a battery or driver gives, where it falls short and what is better.
+    power: part?.spec?.power,
+    limits: part?.spec?.limits,
+    better_for_new_builds: part?.spec?.upgrade?.map((u) => ({ part_id: u.part, name: u.name, why: u.why })),
     pins: p.pins.map((pin) => ({
       pin: pin.id,
       label: pin.label,
       ...(p.controller ? { can: pin.fns, supplies_v: pin.supplies, input_only: pin.inputOnly || undefined } : { needs: pin.role, required: pin.required || undefined }),
+      // A pin with its own supply range (a driver's motor supply, a board's VIN).
+      accepts_v: pin.accepts,
       note: pin.note,
     })),
   };
@@ -178,6 +185,12 @@ function applyWires(s: LabSession, list: Array<{ from: PinRef; to: PinRef }>): {
   return { session: { ...s, wires }, added };
 }
 
+/** Carry out an auto-wire plan: take out the wires it replaces (a supply moved to a new battery, a pin-to-LED wire a resistor goes into), then add its own. */
+function applyPlan(s: LabSession, plan: { wires: Array<{ from: PinRef; to: PinRef }>; remove?: string[] }) {
+  const gone = new Set(plan.remove ?? []);
+  return applyWires(gone.size ? { ...s, wires: s.wires.filter((w) => !gone.has(w.id)) } : s, plan.wires);
+}
+
 export function addPart(s: LabSession, partId: string, opts: { label?: string; near?: string; x?: number; y?: number; autowire?: boolean; board?: string } = {}) {
   if (!hasPinout(partId)) {
     const hint = searchParts(partId).filter((p) => hasPinout(p.id)).slice(0, 5).map((p) => p.id);
@@ -191,16 +204,18 @@ export function addPart(s: LabSession, partId: string, opts: { label?: string; n
   let added: LabWire[] = [];
   let skipped: string[] = [];
   let board: LabNode | null = null;
+  let hint: string | undefined;
   if (opts.autowire !== false && !getPinout(partId).controller) {
     const plan = planAutoWire(node, next.nodes, next.wires, opts.board ? resolveNode(s, opts.board).id : undefined);
     board = plan.board;
     skipped = plan.skipped;
-    const r = applyWires(next, plan.wires);
+    hint = plan.hint;
+    const r = applyPlan(next, plan);
     next = r.session;
     added = r.added;
     if (added.length && board) next = log(next, "wire", `Auto-wired ${node.label} to ${board.label} (${added.length} wires)`, [node.id, board.id]);
   }
-  return { session: next, node, board, added, skipped };
+  return { session: next, node, board, added, skipped, hint };
 }
 
 export function connectPins(s: LabSession, from: { node: string; pin: string }, to: { node: string; pin: string }) {
@@ -216,10 +231,11 @@ export function autowirePart(s: LabSession, nodeRef: string, boardRef?: string) 
   const node = resolveNode(s, nodeRef);
   if (getPinout(node.partId).controller) throw new LabError(`${node.label} is a board; autowire a part to it instead.`);
   const plan = planAutoWire(node, s.nodes, s.wires, boardRef ? resolveNode(s, boardRef).id : undefined);
-  if (!plan.board) throw new LabError("There is no board in this session to wire to. Add one first.");
-  const r = applyWires(s, plan.wires);
+  // A battery, a converter and a bare motor wire to other parts than a board; when nothing is ready for them the plan says what to add.
+  if (!plan.board) throw new LabError(plan.hint ?? "There is no board in this session to wire to. Add one first.");
+  const r = applyPlan(s, plan);
   const session = r.added.length ? log(r.session, "wire", `Auto-wired ${node.label} to ${plan.board.label} (${r.added.length} wires)`, [node.id, plan.board.id]) : r.session;
-  return { session, board: plan.board, added: r.added, skipped: plan.skipped };
+  return { session, board: plan.board, added: r.added, skipped: plan.skipped, hint: plan.hint };
 }
 
 export function removeItems(s: LabSession, nodeRefs: string[] = [], wireIds: string[] = []) {
@@ -247,7 +263,14 @@ export function moveRename(s: LabSession, nodeRef: string, patch: { x?: number; 
 export function listControls(s: LabSession, nodeRef: string) {
   const node = resolveNode(s, nodeRef);
   const c = controlsFor(node, s.nodes, analyze(s.nodes, s.wires));
-  return { node_id: node.id, label: node.label, title: c.title, note: c.note, controls: c.controls, current: s.inputs?.[node.id] ?? {} };
+  // Ranges in the units people read (a number control's own values are SI); how old sessions were converted is left out.
+  const controls = c.controls.map((control) => {
+    if (control.kind !== "number") return control;
+    const { legacy: _legacy, ...rest } = control;
+    void _legacy;
+    return { ...rest, range: formatRange(control.min, control.max, control.quantity), shownDefault: formatQuantity(control.default, control.quantity) };
+  });
+  return { node_id: node.id, label: node.label, title: c.title, note: c.note, controls, current: s.inputs?.[node.id] ?? {} };
 }
 
 export function setInputs(s: LabSession, nodeRef: string, values: Record<string, number | string | boolean>) {
@@ -261,7 +284,21 @@ export function setInputs(s: LabSession, nodeRef: string, values: Record<string,
       rejected.push(`${key}: not a control on ${node.label} (valid: ${allowed.map((c) => c.key).join(", ") || "none"})`);
       continue;
     }
-    const v = coerceInput(control, value);
+    // A number control also takes its value written with a unit: "120 mm", "4.7k", "45°".
+    let given: unknown = value;
+    if (control.kind === "number" && typeof value === "string") {
+      const parsed = parseQuantity(value, control.quantity);
+      if (!parsed.ok) {
+        rejected.push(`${key}: ${parsed.error}`);
+        continue;
+      }
+      if (parsed.value < control.min || parsed.value > control.max) {
+        rejected.push(`${key}: ${formatQuantity(parsed.value, control.quantity)} is outside ${formatRange(control.min, control.max, control.quantity)}`);
+        continue;
+      }
+      given = parsed.value;
+    }
+    const v = coerceInput(control, given);
     if (v === null) {
       rejected.push(`${key}: ${JSON.stringify(value)} is out of range or the wrong type`);
       continue;

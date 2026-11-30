@@ -265,6 +265,26 @@
   --kiungo-teal-text: #9fe9e5;
 }
 
+/*
+ * The brand teal's grain: the same fixed film grain as the footer, on every
+ * teal fill (buttons, chosen options, avatars, progress and the like).
+ * --grain-noise is the noise tile, built in sRGB and centered on mid-gray so
+ * it textures the teal without lightening it; --teal-grain is it wherever the palette's
+ * primary is the brand teal, and nothing in the palettes where it isn't.
+ */
+:root {
+  --grain-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0.3 0.3 0.3 0 0.05 0.3 0.3 0.3 0 0.05 0.3 0.3 0.3 0 0.05 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --teal-grain: var(--grain-noise);
+}
+[data-theme="dark"],
+[data-theme="dark-contrast"],
+[data-theme="light-contrast"],
+[data-theme="blue"],
+[data-theme="red"],
+[data-theme="green"] {
+  --teal-grain: none;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -810,20 +830,91 @@ pre {
   }
 }
 
-/* The site footer: the brand's teal, deepening to navy (the logo's two colours). */
+/*
+ * The site footer, in the logo's emerald teal: the page's own color melts into a
+ * pale mint, which deepens through the logo teal (#077a7d) to near-black teal at
+ * the very bottom, under a fixed film grain. The top band is only the fade (no
+ * text sits there); the text starts at the logo teal, where white is 5.3:1.
+ * --footer-from is the color directly above the footer, so the seam disappears
+ * (SiteFooter sets it per page).
+ */
 .kiungo-footer {
+  --footer-from: var(--background);
+  --footer-fade: 14rem;
+  /* The light teals the page melts into. Dark themes use deeper ones, so no pale band glows against black. */
+  --footer-mist: #e6faf7;
+  --footer-sky: #bff0eb;
+  --footer-air: #7fdcd6;
+  --footer-glow: #37b9b6;
+  --footer-deep: #12928f;
   --footer-ink: #ffffff;
-  --footer-soft: rgba(225, 250, 248, 0.78);
-  --footer-line: rgba(255, 255, 255, 0.14);
+  --footer-soft: #dff5f3;
+  --footer-line: rgba(255, 255, 255, 0.2);
   --kiungo-stem: #ffffff;
   --kiungo-cut: #06666a;
   --kiungo-word: #ffffff;
   --kiungo-teal: #5fe0db;
   --kiungo-teal-text: #b9f3ef;
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgba(95, 224, 219, 0.18) 0%, transparent 55%),
-    linear-gradient(160deg, #077a7d 0%, #05636a 45%, #033d55 85%, #01224b 100%);
+  position: relative;
+  isolation: isolate;
+  padding-top: var(--footer-fade);
+  background: linear-gradient(
+    to bottom,
+    var(--footer-from) 0,
+    color-mix(in oklab, var(--footer-from) 55%, var(--footer-mist)) calc(var(--footer-fade) * 0.14),
+    var(--footer-mist) calc(var(--footer-fade) * 0.26),
+    var(--footer-sky) calc(var(--footer-fade) * 0.42),
+    var(--footer-air) calc(var(--footer-fade) * 0.6),
+    var(--footer-glow) calc(var(--footer-fade) * 0.76),
+    var(--footer-deep) calc(var(--footer-fade) * 0.9),
+    #077a7d var(--footer-fade),
+    #066e72 calc(var(--footer-fade) + 6rem),
+    #045a60 50%,
+    #03444b 68%,
+    #022e34 84%,
+    #011a1e 96%,
+    #011215 100%
+  );
   color: var(--footer-ink);
+}
+
+[data-theme="dark"] .kiungo-footer,
+[data-theme="dark-contrast"] .kiungo-footer {
+  --footer-mist: #0a2b2c;
+  --footer-sky: #0d3d3f;
+  --footer-air: #0f5052;
+  --footer-glow: #0e6264;
+  --footer-deep: #0a6f72;
+}
+
+/* The footer's rules: the global "* { border-color }" would otherwise paint them in the page's border color. */
+.kiungo-footer,
+.kiungo-footer * {
+  border-color: var(--footer-line);
+}
+
+/*
+ * Static grain: one fixed noise tile, blended over the gradient (it lifts
+ * the gradient slightly, which the footer's colors allow for). Faded in under the seam so the page edge stays clean.
+ */
+.kiungo-footer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 320px 320px;
+  mix-blend-mode: overlay;
+  opacity: 0.95;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent calc(var(--footer-fade) * 0.2), #000 calc(var(--footer-fade) * 0.85));
+  mask-image: linear-gradient(to bottom, transparent 0, transparent calc(var(--footer-fade) * 0.2), #000 calc(var(--footer-fade) * 0.85));
+}
+
+@media (forced-colors: active) {
+  .kiungo-footer::before {
+    display: none;
+  }
 }
 
 /* Bare boards on the lab canvas: the pin name appears beside a handle on hover (the silkscreen names them otherwise). */
@@ -924,13 +1015,18 @@ input[type="search"]::-webkit-search-decoration {
  */
 .hhip-download-fill {
   background: var(--primary);
+  background-image: var(--teal-grain);
+  background-size: 320px 320px;
+  background-blend-mode: overlay;
 }
 .hhip-download-fill-text {
   color: var(--primary-foreground);
 }
 [data-theme="dark"] .hhip-download-fill,
 [data-theme="dark-contrast"] .hhip-download-fill {
-  background: #0b7f7c;
+  background: #0b7f7c var(--grain-noise);
+  background-size: 320px 320px;
+  background-blend-mode: overlay;
 }
 [data-theme="dark"] .hhip-download-fill-text,
 [data-theme="dark-contrast"] .hhip-download-fill-text {
@@ -1044,5 +1140,27 @@ input[type="search"]::-webkit-search-decoration {
   .hhip-notice-in,
   .hhip-notice-indeterminate {
     animation: none;
+  }
+}
+
+/*
+ * Teal fills get the grain, blended over their color so the teal itself stays
+ * the same. bg-primary is teal only in the brand palette (--teal-grain is none
+ * elsewhere); .kiungo-grain-teal is for fills that are teal in every palette.
+ */
+.bg-primary {
+  background-image: var(--teal-grain);
+  background-size: 320px 320px;
+  background-blend-mode: overlay;
+}
+.kiungo-grain-teal {
+  background-image: var(--grain-noise);
+  background-size: 320px 320px;
+  background-blend-mode: overlay;
+}
+@media (forced-colors: active) {
+  .bg-primary,
+  .kiungo-grain-teal {
+    background-image: none;
   }
 }

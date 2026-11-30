@@ -6,7 +6,8 @@ import { HybridSwitch } from "@/components/landing/HybridSwitch";
 import { LandingPage } from "@/components/landing/LandingPage";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
 import { DOC_PAGES } from "@/lib/learning/doc-pages";
-import { HARDWARE_ASSETS } from "@/lib/hardware/asset-data";
+import { shortName } from "@kiungo/core/lab/session";
+import { PARTS } from "@kiungo/core/parts";
 import { COUNTS, FOOTER, HERO, HYBRID, LEARN, LIBRARY, SEO, SIMULATE, structuredData } from "@/lib/landing/content";
 import { ARTICLES, DOC_CATEGORIES, FAQ_ITEMS, MODULES, getArticle, getModule } from "@/lib/learning";
 import { LEGAL_DOCUMENTS, getLegalDocument } from "@/lib/legal/content";
@@ -40,8 +41,8 @@ describe("landing copy", () => {
   });
 
   it("counts parts and modules from the code, not by hand", () => {
-    expect(COUNTS.parts).toBe(Object.keys(HARDWARE_ASSETS).length);
-    expect(COUNTS.boards).toBe(4);
+    expect(COUNTS.parts).toBe(PARTS.length);
+    expect(COUNTS.boards).toBe(PARTS.filter((part) => part.group === "boards").length);
     expect(COUNTS.modules).toBe(MODULES.length);
     expect(COUNTS.articles).toBe(ARTICLES.length);
     expect(LEARN.body).toContain(`${MODULES.length} short modules`);
@@ -173,10 +174,10 @@ describe("LandingPage", () => {
   it("lists every part in the library section", () => {
     render(<LandingPage />);
     const list = screen.getByTestId("parts-list");
-    for (const asset of Object.values(HARDWARE_ASSETS)) {
-      expect(within(list).getByText(asset.metadata.name)).toBeInTheDocument();
-    }
+    expect(within(list).getAllByRole("link")).toHaveLength(PARTS.length);
+    for (const part of PARTS) expect(within(list).getAllByText(shortName(part.id)).length).toBeGreaterThan(0);
     expect(within(list).getByRole("link", { name: "DHT11" })).toHaveAttribute("href", "/docs/hardware-knowledge/dht11");
+    expect(within(list).getByRole("link", { name: "TB6612FNG" })).toHaveAttribute("href", "/components?part=tb6612fng");
   });
 
   it("has a footer with the legal documents and the trademark note", () => {
@@ -202,38 +203,11 @@ describe("LandingPage", () => {
 });
 
 describe("HeroBoard", () => {
-  beforeEach(() => {
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("runs Blink from its switch, with a link to the module (more in HeroBoard.test.tsx)", () => {
-    render(<HeroBoard hint="Drag to turn the board." />);
-    const sw = screen.getByRole("switch", { name: "Run Blink on pin 13" });
-    expect(sw).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByText("Drag to turn the board.")).toBeInTheDocument();
-    fireEvent.click(sw);
-    expect(sw).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("link", { name: /Learn it in 20 minutes/ })).toHaveAttribute("href", "/learn/blink-an-led-with-arduino");
-  });
-
-  it("turns the real Uno with the arrow keys and when dragged", () => {
-    render(<HeroBoard hint="" />);
-    const scene = screen.getByTestId("part-3d");
-    const spin = () => parseFloat(scene.style.getPropertyValue("--spin"));
-    fireEvent.keyDown(scene, { key: "ArrowRight" });
-    const before = spin();
-    fireEvent.keyDown(scene, { key: "ArrowRight" });
-    expect(spin()).toBeCloseTo(before + 15);
-    const pointer = (target: Element, type: string, init: MouseEventInit) => target.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, ...init }));
-    pointer(scene, "pointerdown", { clientX: 100, clientY: 100 });
-    expect(scene).toHaveAttribute("data-dragging");
-    pointer(scene, "pointermove", { clientX: 140, clientY: 120 });
-    pointer(scene, "pointerup", {});
-    expect(scene).not.toHaveAttribute("data-dragging");
-    expect(spin()).toBeGreaterThan(before + 15);
+  it("shows the real Uno still, without the old Blink switch or its description (more in HeroBoard.test.tsx)", () => {
+    render(<HeroBoard />);
+    expect(screen.getByTestId("hero-board")).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: /Run Blink/ })).toBeNull();
+    expect(screen.queryByText(/drawn to scale/)).toBeNull();
   });
 });
 

@@ -48,7 +48,7 @@ There is no firmware execution in the lab; the Firmware page is separate. The "s
 
 ### Display glass
 
-Display models carry `screen:N` text solids (`packages/core/src/parts/models/displays.ts`). In the library they show sample text; in the lab `withScreenText()` (`packages/core/src/parts/index.ts`) writes the frame's lines into them, in the 3D and top views, and blanks the `screen-demo` decoration. The lab never shows the library's sample text.
+Display models carry `screen:N` text solids (each display's own file under `packages/core/src/parts/catalog/displays/`). In the library they show sample text; in the lab `withScreenText()` (`packages/core/src/parts/index.ts`) writes the frame's lines into them, in the 3D and top views, and blanks the `screen-demo` decoration. The lab never shows the library's sample text.
 
 ## 2. The five experiments: what was wrong and what changed
 
@@ -127,15 +127,17 @@ A real Uno has one 5 V pin and three GND pins, and each header hole takes one ju
 - **Auto-wire.** Adding a breadboard to a build with a board wires the board's logic-level supply (Uno: 5V) to the Top + rail and a GND to the Top − rail, one wire each, from the end nearer the board. After that, auto-wired parts take VCC and GND from free rail holes when a rail already carries the voltage they need from the same board; signals still go straight to board pins. A 3.3 V part on a 5 V rail falls back to the board's 3.3V pin. The lab suggests a breadboard once two or more parts need 5 V.
 - **Canvas.** Drawn as itself in all three views (no 400-row card): 3D square-on with a 35° tilt so the 0.1" holes stay at least 8 px apart, 2D flat, and Trace as its strips. A strip lights in its net's color once wired (red supply, slate ground, blue signal), with moving dashes while current flows. The caption badge says what the rails carry ("5 V · GND"). The Inspector lists the strips in use instead of 400 pins.
 
-## 6. Saving lab sessions (v1.16.2)
+## 6. Saving lab sessions (v1.16.2, open to everyone since v1.41.0)
 
-The lab needs a signed-in account. Sessions are saved **per account** (`lib/lab/store.ts`):
+Nobody needs an account to use the lab (see "Using Kiungo without an account" in `docs/accounts-and-profile.md`). Signed in, sessions are saved **per account** (`packages/lab/src/store.ts`); signed out they are not saved at all:
 
 - **Where they're kept:** immediately in this browser under `kiungo.lab:v2:<account id>`, then synced for signed-in accounts to `users/{userId}/lab_sessions/{sessionId}` through the authenticated backend. The browser copy remains available when the API is offline.
 - **Switching accounts:** `components/lab/LabAccountSync.tsx` is mounted once in `app/layout.tsx` and calls `setLabOwner()` on sign-in, sign-out and account changes. Pending changes are saved to the account they belong to first. One account never sees another's sessions.
-- **Signed out:** sessions live in memory only, and the account's saved copy stays for its next sign-in.
+- **Signed out:** sessions live in this tab's memory only: nothing is written to the browser or sent to the server, and closing or reloading the page discards them (the browser asks first when a session has parts on it). The lab is otherwise complete. The mirror to Kiungo online and the scan for real boards are an account's, so signed out they aren't tried and the toolbar shows no status for them.
+- **Signing in:** `setLabOwner(accountId, { carry: true })` brings along what was built signed out. Every session with parts on it, or linked to a project, becomes the account's: it is written to the account's browser copy at once and uploaded by the first sync. The blank session the lab opens with is left behind. An account's saved copy is never replaced: carried sessions are added to it.
+- **Signing out:** the account's sessions leave the page (they stay in its browser copy and on the server for the next sign-in), and the lab starts a new, unsaved session so it is never left empty.
 - **The old shared key:** `hhip.lab:v1`, which every visitor of a browser shared, is cleared and never written again.
-- **Toolbar status:** "Saved to account" after cloud sync, "Syncing…" while a save is pending, "Sync failed" if the API refuses a save, or "Not saved" when signed out. A failed cloud save keeps the local copy.
+- **Toolbar status:** "Saved to account" after cloud sync, "Syncing…" while a save is pending, "Sync failed" if the API refuses a save. Signed out it is a button, "Not saved · Sign in to save", that opens sign-in. A failed cloud save keeps the local copy.
 
 ### Server storage
 
@@ -149,7 +151,33 @@ The server stores sessions below the signed-in user's document. These routes ans
 
 Sessions are bounded JSON documents (parts, wires, inputs, a log capped at 400 entries). The store merges server and browser copies on sign-in, saves changed sessions with a short debounce, and keeps the browser copy as an offline cache.
 
-## 7. Known limits and remaining work
+## 7. Power, batteries and heat (v1.40.0)
+
+Each part's file under `packages/core/src/parts/catalog` carries its engineering data (`spec`) and how the lab runs it (`sim`). The lab reads both; nothing below is written per part in the lab's code.
+
+- **Supplies.** A board's supply pins, a battery's + terminal (`sim.kind: "source"`) and a converter's output (`"converter"`) are supplies. A converter's output is live only while its input is, so `analyze()` settles the nets in passes (`settle()` in `packages/core/src/lab/circuit.ts`). Two converters in a row work.
+- **A board on a battery.** A pin with its own range (`accepts`, for example the Uno's VIN at 7 V to 12 V) is an input when a supply is wired to it. Too little is the fault `vin-under`, too much `vin-over`.
+- **Ranges per pin.** A part with two supplies (a driver's logic and its motors) has each pin checked against its own `accepts` range, falling back to the part's `supply`.
+- **Motors.** A bare motor (`"motor"`) runs from a driver channel, a relay or MOSFET module, or straight across a supply. On a board pin it is an error that says to put a driver between them. A stepper (`second`) needs both coils on one driver. In a run its speed follows the supply less what the driver loses (`bridge.dropV`, or `bridge.ohms` times the current).
+- **Stepper drivers.** A driver that holds the winding current (`bridge.limitMa`, the A4988) is meant to run from far more than the motor's rated voltage, so the over-voltage warning does not apply to it. What it takes from its supply is the copper loss in the two windings plus its own loss, over the supply voltage: a NEMA 17 held at 1 A a winding takes about 0.4 A from an 11.1 V pack.
+- **Shared ground.** A part powered from one supply and signaled from a board on another must share a ground, or the lab warns.
+- **Level shifter.** A wire that passes through a shifter (`"shifter"`) no longer raises "5 V signal into a 3.3 V input".
+- **Budget** (`packages/core/src/lab/power.ts`). Every supply is totaled: each part's working draw and its worst case (a stalled motor, a radio burst). What a converter or a battery-fed board is asked for is passed back to whatever feeds it, through the converter's efficiency. Over the supply's rating is a warning; fine on average but over at worst is a tip. A battery shows the hours it lasts, and in a run its reading sags by its internal resistance.
+- **Heat.** A driver's loss comes from its motors' running current, a converter's from what it passes, and a board regulator's from the volts it drops, only while the board is fed through VIN. Loss times the part's °C per watt, on top of 25 °C, is its temperature; past its limit the lab warns and names the better part from the same data.
+- **Auto-wire** (`packages/core/src/lab/autowire.ts`). A battery goes to the driver or converter waiting for one, moving a supply pin that was parked on the board. A converter goes to a battery that fits it, a motor to a free driver channel, and a driver's control pins to board pins. When nothing fits, the plan carries a `hint` that says what to add.
+- **Where it shows.** The Power section of Circuit check (`packages/lab/src/PowerPanel.tsx`), the readings on a selected part, and the same faults through the MCP server's `check_circuit`.
+- **Your own code** (`packages/core/src/lab/program.ts`, `packages/core/src/hybrid/plan.ts`). A sensor or control described in data answers a program on its analog and digital pins, on the emulated board and in a Hybrid run. A motor on a driver turns as the program drives the driver's pins: IN1 and IN2 with the PWM duty for an H-bridge, the gate of a MOSFET module, one step for each pulse on STEP for a stepper driver, and only while a standby pin the board controls is high.
+
+Tests: `__tests__/LabPower.test.ts`.
+
+## 8. Known limits and remaining work
+
+- The TT gear motor (`dc-motor`) still stands for a motor with its driver in the lab (pins VM, GND, IN1, IN2, EN), because the robot world, the starter projects and saved builds use it that way. The N20 motor, the pump and the steppers are wired the real way.
+- Capacitors, diodes and transistors can be placed and wired but carry no current in the model.
+- A supply's voltage is fixed for the wiring checks. Sag shows on a battery's reading in a run, but an overloaded supply does not brown the build out; the budget warns instead.
+- The Arduino Nano runs the built-in sketch rules like the other boards, but a project cannot target it for its own code yet.
+- A program can't yet read the sensors that only talk over I2C (VL53L0X, TCS34725, BNO055, QMC5883L, INA219), the IR receiver's codes, the keypad's matrix or a rotary encoder's two phases as a real library would, and NeoPixels, the TM1637, the MAX7219 and the PCA9685 are not shown under a program: their protocols are not emulated. The lab says so on the part.
+- The robot world still drives the TT gear motor only: a robot built from N20 motors and a driver runs in the lab but not round a course.
 
 - Inputs are not mirrored to the backend workspace; they live in the browser session like the rest of the build.
 - The sketch rules are fixed. Writing your own firmware for a lab build (the Firmware page's projects) is not connected to the lab's simulation; that needs a backend-run or browser-run interpreter and is out of scope here.

@@ -11,14 +11,17 @@
  * Signals panel draws its traces and how the tests check a frame.
  */
 
+import { getPart } from "../parts";
+import { bridgeDrop, windingAmps } from "../parts/power";
 import type { Analysis } from "./circuit";
 import { ledCurrentMa, pinKey } from "./circuit";
 import { formatOhms } from "../parts/models/passives";
 import { breadboardUse, railSummary } from "./breadboard";
 import { inputOf, isSet, isSensorPart, ohmsOf } from "./controls";
 import { getPinout } from "./pinout";
-import { boardSettings, displayLines, planBoard, sampleSensor, type BoardPlan, type Inputs, type SensorSample } from "./sketch";
+import { boardSettings, describedPinLevel, displayLines, planBoard, sampleSensor, type BoardPlan, type Inputs, type SensorSample } from "./sketch";
 import type { LabNode, LabWire } from "./types";
+import { DC_MOTOR_MAX_RPM, LED_SERIES_OHMS, motorSpeedBadge, motorSpeedText } from "./constants";
 
 export interface Reading {
   label: string;
@@ -74,7 +77,7 @@ export interface Frame {
 /** 28BYJ-48 through its gearbox: steps per turn of the output shaft (full-step). */
 export const STEPPER_STEPS_PER_TURN = 2048;
 /** The TT gear motor's no-load speed at full duty. */
-export const DC_MOTOR_MAX_RPM = 140;
+export { DC_MOTOR_MAX_RPM } from "./constants";
 
 const square = (t: number, period: number, duty = 0.5, phase = 0) => (((t + phase) % period) + period) % period < period * duty ? 1 : 0;
 const fmt = (n: number, digits = 1) => n.toFixed(digits);
@@ -137,14 +140,14 @@ function boardFor(report: Analysis["nodes"][string] | undefined): string | null 
 /**
  * Where a commanded stepper is at time t, in steps of the output shaft,
  * accumulated since the position was last zeroed. A command moves from
- * `cmdFrom` to `cmdTarget` at `stepsPerSecond`, starting at `cmdAt`, then
+ * `cmdFrom` to `cmdTarget` at `stepRate` (Hz, steps per second), starting at `cmdAt`, then
  * holds. With no command the shaft holds at `cmdFrom` (0 by default).
  */
 export function stepperStepsAt(inputs: Inputs, nodeId: string, t: number): number {
   const from = inputOf(inputs, nodeId, "cmdFrom", 0);
   const target = inputOf(inputs, nodeId, "cmdTarget", from);
   const at = inputOf(inputs, nodeId, "cmdAt", 0);
-  const sps = Math.max(1, inputOf(inputs, nodeId, "stepsPerSecond", 256));
+  const sps = Math.max(1, inputOf(inputs, nodeId, "stepRate", 256));
   const distance = Math.abs(target - from);
   const traveled = Math.min(distance, Math.max(0, t - at) * sps);
   return Math.round(from + Math.sign(target - from) * traveled);
@@ -175,8 +178,10 @@ export function frameAt(nodes: LabNode[], wires: LabWire[], analysis: Analysis, 
     sensorSamples.set(node.id, sample);
     if (board) samplesByBoard.set(board, [...(samplesByBoard.get(board) ?? []), sample]);
     live[node.id] = { on: sample.on, level: sample.level, readings: sample.readings, badge: sample.held ? `${sample.badge} (set)` : sample.badge };
+    const described = getPart(node.partId)?.sim;
     for (const link of report!.links) {
-      const value = link.role === "out-analog" ? sample.level : link.role === "out-digital" ? (node.partId === "soil-moisture" || node.partId === "mq2" ? (sample.level < 0.3 ? 0 : 1) : sample.level) : square(t, 2, 0.08);
+      // A sensor described in data says which quantity each output pin follows.
+      const value = describedPinLevel(described, link.pin, sample.values) ?? (link.role === "out-analog" ? sample.level : link.role === "out-digital" ? (node.partId === "soil-moisture" || node.partId === "mq2" ? (sample.level < 0.3 ? 0 : 1) : sample.level) : square(t, 2, 0.08));
       pins[`${node.id}:${link.pin}`] = value;
       pins[`${link.board}:${link.boardPin}`] = value;
     }
@@ -253,7 +258,7 @@ export function frameAt(nodes: LabNode[], wires: LabWire[], analysis: Analysis, 
         // The lab has no resistor part: an LED on a pin is modeled with the 220 Ω a real build needs (see the circuit check's tip).
         const pinV = onRail ? (report?.supplyV ?? 5) : boardLogicV(nodes, board);
         // A wired resistor sets the current; with none, the model assumes 220 Ω (the circuit check's tip says so).
-        const ohms = report?.seriesOhms || 220;
+        const ohms = report?.seriesOhms || LED_SERIES_OHMS;
         const current = level > 0 ? ledCurrentMa(pinV, ohms) : 0;
         live[node.id] = {
           on: level > 0,
@@ -297,7 +302,8 @@ export function frameAt(nodes: LabNode[], wires: LabWire[], analysis: Analysis, 
       case "servo": {
         // Gate policy when a PIR shares the board; otherwise the servo's own command.
         const gate = plan.motion !== null;
-        const commanded = gate ? (plan.motion ? plan.settings.gateOpen : plan.settings.gateRest) : held ? inputOf(inputs, node.id, "angle", 90) : null;
+        // The angle is set in radians (SI); the servo model works in degrees.
+        const commanded = gate ? (plan.motion ? plan.settings.gateOpen : plan.settings.gateRest) : held ? Number(((inputOf(inputs, node.id, "angle", Math.PI / 2) * 180) / Math.PI).toPrecision(12)) : null;
         const angle = !go ? (commanded ?? 90) : commanded !== null ? Math.min(180, Math.max(0, commanded)) : 90 + 75 * Math.sin(t * 1.2 + k);
         setLinks((role) => (role === "pwm" ? (go ? 0.05 + (angle / 180) * 0.05 + 0.4 : 0) : 0));
         const command = gate ? (plan.motion ? `Open (${plan.settings.gateOpen}°): motion seen` : `Rest (${plan.settings.gateRest}°): no motion`) : held ? `Hold ${Math.round(angle)}°` : "Sweep (simulated)";
@@ -312,7 +318,7 @@ export function frameAt(nodes: LabNode[], wires: LabWire[], analysis: Analysis, 
         let forward: boolean;
         let note: string | undefined;
         if (held) {
-          const speed = inputOf(inputs, node.id, "speed", 0) / 100;
+          const speed = inputOf(inputs, node.id, "speed", 0);
           forward = inputOf(inputs, node.id, "direction", "forward") !== "reverse";
           const dirPin = forward ? in1 : in2;
           if (!go) duty = 0;
@@ -334,12 +340,12 @@ export function frameAt(nodes: LabNode[], wires: LabWire[], analysis: Analysis, 
           level: duty,
           angle: ((((forward ? 1 : -1) * t * rpm * 6) % 360) + 360) % 360,
           readings: [
-            { label: "Speed", value: `${rpm} rpm` },
+            { label: "Speed", value: motorSpeedText(rpm) },
             { label: "Direction", value: rpm ? (forward ? "Forward" : "Reverse") : "Stopped" },
-            ...(go ? [{ label: "Command", value: held ? `${Math.round(inputOf(inputs, node.id, "speed", 0))} % ${forward ? "forward" : "reverse"}` : "Varying (simulated)" }] : []),
+            ...(go ? [{ label: "Command", value: held ? `${Math.round(inputOf(inputs, node.id, "speed", 0) * 100)} % ${forward ? "forward" : "reverse"}` : "Varying (simulated)" }] : []),
             ...(note ? [{ label: "Note", value: note }] : []),
           ],
-          badge: go ? (rpm ? `${rpm} rpm` : "Stopped") : "Stopped",
+          badge: go ? (rpm ? motorSpeedBadge(rpm) : "Stopped") : "Stopped",
         };
         break;
       }
@@ -385,7 +391,8 @@ export function frameAt(nodes: LabNode[], wires: LabWire[], analysis: Analysis, 
           setLinks(() => (go ? square(t, 0.5, 0.3) : 0));
           live[node.id] = { on: go, level: go ? (up ? 1 : square(t, 0.3)) : 0, readings: go ? [{ label: "Status", value: status }] : [], badge: go ? (up ? "Linked" : "Pairing") : "Idle" };
         } else {
-          live[node.id] = { on: go, level: go ? 1 : 0, readings: [], badge: go ? "Running" : undefined };
+          live[node.id] = poweredPart(node, nodes, analysis, t, running, go) ?? { on: go, level: go ? 1 : 0, readings: [], badge: go ? "Running" : undefined };
+          if (live[node.id].on) setLinks((role) => (role === "pwm" ? 0.7 : role === "drive" || role === "cs" ? 1 : 0.5));
         }
       }
     }
@@ -393,6 +400,102 @@ export function frameAt(nodes: LabNode[], wires: LabWire[], analysis: Analysis, 
 
   const wireLive = wireFlows(nodes, wires, analysis, pins, running);
   return { t, running, nodes: live, pins, wires: wireLive };
+}
+
+const amps = (ma: number) => (ma >= 1000 ? `${fmt(ma / 1000, 2)} A` : `${fmt(ma, 0)} mA`);
+const hours = (h: number) => (h >= 48 ? `${fmt(h / 24, 0)} days` : h >= 1 ? `${fmt(h)} h` : `${fmt(h * 60, 0)} min`);
+
+/**
+ * The live state of the parts the power model knows: batteries, converters,
+ * drivers and the motors they run. Null for anything else.
+ */
+function poweredPart(node: LabNode, nodes: LabNode[], analysis: Analysis, t: number, running: boolean, go: boolean): NodeLive | null {
+  const part = getPart(node.partId);
+  const sim = part?.sim;
+  const spec = part?.spec;
+  const report = analysis.nodes[node.id];
+  const power = analysis.power;
+  const heat = power.heat[node.id];
+  const heatLine = heat ? [{ label: "Heat", value: `${heat.watts >= 1 ? `${fmt(heat.watts)} W` : `${fmt(heat.watts * 1000, 0)} mW`}, about ${fmt(heat.tempC, 0)} °C` }] : [];
+  if (sim?.kind === "source") {
+    const rail = power.rails.find((r) => r.source.node === node.id);
+    const source = spec?.power.source;
+    const load = rail?.typicalMa ?? 0;
+    const sag = source?.ohms ? (load / 1000) * source.ohms : 0;
+    const volts = (source?.volts ?? 0) - sag;
+    return {
+      on: load > 0,
+      level: rail?.capacityMa ? Math.min(1, load / rail.capacityMa) : load > 0 ? 0.5 : 0,
+      readings: [
+        { label: "Voltage", value: `${fmt(volts, 2)} V${sag > 0.05 ? ` (sagging ${fmt(sag, 2)} V)` : ""}` },
+        { label: "Load", value: rail ? `${amps(load)}${rail.capacityMa ? ` of ${amps(rail.capacityMa)}` : ""}` : "Nothing connected" },
+        ...(rail?.hours ? [{ label: "Lasts about", value: hours(rail.hours) }] : []),
+      ],
+      badge: `${fmt(volts)} V`,
+    };
+  }
+  if (sim?.kind === "converter") {
+    const rails = power.rails.filter((r) => r.source.node === node.id);
+    const input = analysis.nets.find((n) => n.id === analysis.netOfPin.get(`${node.id}:${sim.input[0]}`));
+    const live = !!report?.powered && rails.length > 0;
+    const out = rails.find((r) => r.source.pin === sim.output[0]) ?? rails[0];
+    return {
+      on: live,
+      level: out?.capacityMa ? Math.min(1, out.typicalMa / out.capacityMa) : live ? 0.5 : 0,
+      readings: [
+        { label: "Input", value: input?.kind === "power" ? `${input.voltage} V` : "No supply" },
+        ...rails.map((r) => ({ label: rails.length > 1 ? `Output ${r.source.pin}` : "Output", value: `${fmt(r.volts, 2)} V, ${amps(r.typicalMa)}${r.capacityMa ? ` of ${amps(r.capacityMa)}` : ""}` })),
+        ...heatLine,
+      ],
+      badge: out ? `${fmt(out.volts)} V` : report?.powered ? "On" : "No input",
+    };
+  }
+  if (sim?.kind === "driver") {
+    const motors = nodes.filter((n) => analysis.nodes[n.id]?.drivenBy === node.id);
+    return {
+      on: go,
+      level: go ? 1 : 0,
+      readings: [
+        { label: "Motor supply", value: report?.supplyV ? `${report.supplyV} V` : "None" },
+        { label: "Driving", value: motors.length ? motors.map((m) => m.label).join(", ") : "Nothing on its outputs" },
+        ...heatLine,
+      ],
+      badge: go ? (motors.length ? "Driving" : "Ready") : undefined,
+    };
+  }
+  if (sim?.kind === "motor") {
+    const motor = spec?.power.motor;
+    const driver = report?.drivenBy ? nodes.find((n) => n.id === report.drivenBy) : undefined;
+    const driverReady = driver ? runnable(analysis.nodes[driver.id]) : report?.status === "ready";
+    const turning = running && report?.status === "ready" && driverReady;
+    // With its enable on a PWM pin the speed varies; without, it is all or nothing.
+    const hasSpeed = report?.links.some((l) => l.role === "pwm") ?? false;
+    const duty = turning ? (hasSpeed ? 0.4 + 0.6 * Math.abs(Math.sin(t / 2.5)) : 1) : 0;
+    const bridge = driver ? getPart(driver.partId)?.spec?.power.bridge : undefined;
+    const winding = motor ? windingAmps(bridge, motor) : 0;
+    const drop = bridge ? bridgeDrop(bridge, winding) : 0;
+    // A chopper driver holds the current, so a winding sees its own volts at that current, not the supply.
+    const held = !!bridge?.limitMa && !!motor && motor.runMa > 0;
+    const volts = held ? winding * (motor.ratedV / (motor.runMa / 1000)) : Math.max(0, (report?.supplyV ?? 0) - drop);
+    const share = held ? 1 : motor && motor.ratedV > 0 ? Math.min(1.5, volts / motor.ratedV) : 1;
+    // A stepper has no speed of its own: the lab steps it at 200 full steps a second, one turn.
+    const base = motor?.rpm ?? (sim.second ? 60 : 0);
+    const rpm = Math.round(base * duty * share);
+    return {
+      on: duty > 0,
+      level: duty,
+      angle: (((t * rpm * 6) % 360) + 360) % 360,
+      readings: [
+        ...(base ? [{ label: "Speed", value: motorSpeedText(rpm) }] : [{ label: "State", value: duty > 0 ? "Running" : "Stopped" }]),
+        { label: "At its terminals", value: !turning ? "0 V" : held ? `About ${fmt(volts)} V, chopped down from ${report?.supplyV ?? 0} V` : `${fmt(volts)} V${drop > 0.05 ? ` (${fmt(drop)} V lost in the driver)` : ""}` },
+        { label: "Current", value: !turning ? "0 mA" : held ? `${amps(winding * 1000)} a winding, held by ${driver?.label}` : amps((motor?.runMa ?? 0) * Math.max(0.3, duty)) },
+        ...(driver ? [{ label: "Driven by", value: driver.label }] : []),
+      ],
+      badge: turning ? (base ? motorSpeedBadge(rpm) : "Running") : "Stopped",
+    };
+  }
+  if (heatLine.length && go) return { on: true, level: 1, readings: heatLine, badge: "Running" };
+  return null;
 }
 
 /** How much current or data each wire carries, from the pin levels of a frame. */

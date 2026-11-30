@@ -6,22 +6,232 @@ All notable changes to the Kiungo frontend. The format follows [Keep a Changelog
 - **Minor** (`1.2.0 → 1.3.0`): new features that keep saved data and URLs working.
 - **Major** (`1.2.0 → 2.0.0`): breaking changes, such as a new saved-data format, removed routes, or a backend contract older clients can't use.
 
-Every pull request that changes the app bumps the version (`npm run release:patch | release:minor | release:major`) and adds an entry here. `__tests__/Version.test.ts` fails if the version in `package.json` has no entry. Tag the merge commit `vX.Y.Z` on `main`.
+Every pull request that changes the app bumps the version (`npm run release:patch | release:minor | release:major`) and adds an entry here. A pull request that changes the desktop app (`apps/desktop`, or the `packages/` it bundles) also raises `apps/desktop/package.json`'s version: merging it publishes that version to every installed copy. `__tests__/Version.test.ts` fails if the version in `package.json` has no entry. Tag the merge commit `vX.Y.Z` on `main`.
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
-## [1.40.0] - 2026-11-10
+## [1.54.0] - 2026-11-30
 
 The desktop app moved to its own repository, [Jumetra-Technologies/kiungo](https://github.com/Jumetra-Technologies/kiungo), as agreed by the team on 9 Nov 2026. This repository is the website and the packages the website uses.
 
 ### Changed
 - **The home page's download comes from the new repository.** It reads the version the app's update feed offers, then that release's files, and still offers the releases published here (up to desktop 0.13) until the first one from the new repository.
-
-### Fixed
-- **Security: the download route could be made to pass through any GitHub repository's files.** `/api/desktop/download` checked the address as text, so `..`, backslashes or encoded dots after an allowed prefix resolved to someone else's release, served from Kiungo's own address. It now parses the address and checks its host, its exact path and every segment, and fetches only an address already in that exact form.
+- **The download route accepts installers from both repositories**, and no others.
 
 ### Removed
-- `apps/desktop`, `packages/api`, the desktop release workflow and its scripts, the desktop CI jobs and `docs/phase-two`. All of them are in Jumetra-Technologies/kiungo. `__tests__/DesktopLivesInKiungo.test.ts` fails if desktop code comes back here.
+- `apps/desktop`, `packages/api`, the desktop release workflow and its scripts, the desktop CI jobs (the version check included) and `docs/phase-two`. All of them are in Jumetra-Technologies/kiungo. `__tests__/DesktopLivesInKiungo.test.ts` fails if desktop code comes back here.
+
+## [1.51.0] - 2026-11-24
+
+The obstacle test (Phase Two, Stage 0): an HC-SR04 in the Engineering Lab now measures an obstacle you move in front of it, and the reading follows. Desktop 0.13.15.
+
+### Added
+- **An obstacle test in the HC-SR04's surroundings.** Select the sensor: under its inputs, its beam is drawn from above with a 10 cm board in front of it.
+  - Drag the board, or select it and use the arrow keys (a centimeter a step, ten with Shift). Left and right move it nearer and farther; up and down move it to the side.
+  - The dashed line is the echo the sensor hears, and the line under the drawing says what the sensor reads: "Sensor reads 25.0 cm".
+  - Moved out of the beam (about 15° wide), or past 4 m along the beam, there is no echo: the sensor says "No echo", a sketch's `pulseIn()` times out ("Nothing in range" in the Distance starter) and the warning outputs go off.
+  - **1 m** and **4 m** show the first meter or the whole range.
+  - In the simulated sweep the board moves between 30 and 50 cm by itself. Dragging it takes over, as changing any input does.
+- **A new input, Obstacle to the side** (−1 m to 1 m), beside **Obstacle distance**. Sessions saved before it read as they always did: the obstacle straight ahead.
+
+### Changed
+- The HC-SR04's reading comes from the obstacle's place (`lab/obstacle.ts`): the nearest point of its face inside the sensor's cone. Straight ahead that is exactly the distance set, so the lab, the sketch rules and the emulated module read what they read before.
+
+## [1.46.1] - 2026-11-13
+
+### Security
+- **Next.js 16.3.2 → 16.4.6, and `eslint-config-next` with it (audit OPS-001).** 16.3.2 carried a critical advisory (unauthenticated remote code execution through image optimization and `next/og`) and high ones for cache poisoning and SSRF. `sharp`, which image optimization uses, moves past its libheif and librsvg advisories.
+- **Sign-in uses `@firebase/app` and `@firebase/auth` instead of the `firebase` package (OPS-002).** The website only ever used those two. The full package also installed Firestore and gRPC, which carried four high advisories. The sign-in code and behavior are unchanged.
+- **The MCP server's `zod` 3.25 → 4.6 (OPS-006).** 3.x could be made to use unbounded memory by an oversized input, and the MCP server validates tool input with it. `set_inputs` now names its key type (`z.record(z.string(), …)`), as zod 4 requires.
+- **Patched versions of `source-map-js`, `undici`, `vite`, `zod` and `brace-expansion` deeper in the tree**, pinned with `overrides` in `package.json`, because `npm audit fix` stops with an npm error in this workspace.
+- After this change `npm audit --omit=dev` finds nothing, down from 1 critical and 7 high. In the development tools, 15 moderate advisories remain:
+  - `@vitest/mocker`'s is fixed only in Vitest 5.
+  - The rest, in `minimatch` via `typescript-eslint` and `electron-builder`, wait on those packages.
+
+## [1.46.0] - 2026-11-12
+
+Every value you set on a part in the Engineering Lab is now a physical quantity in SI units. A resistor takes any value you type. Desktop 0.13.10.
+
+### Changed
+- **A resistor takes any value from 0.1 Ω to 10 MΩ.**
+  - Type it the way it's printed: `4.7k`, `4k7`, `4700`, `4.7 kΩ`, `330`, `1M`, `10M` or `4R7`.
+  - One click picks a common value: 220 Ω, 1 kΩ and 10 kΩ come first, then the E24 values of the decade you're in.
+  - A new **Tolerance** setting: ±5 % (the default) or ±1 %.
+  - The color bands are now right for every value: two digits, a multiplier (gold ×0.1 and silver ×0.01 below 10 Ω), then a tolerance band. 4.7 Ω is yellow, violet, gold.
+  - A value that isn't a standard E24 value is drawn as the nearest one ("Bands show 1.2 kΩ…"). The circuit still uses exactly what you typed.
+- **Every setting is stored in SI units and shown with an SI prefix:**
+
+  | Setting | Shown as |
+  |---|---|
+  | Distance | 300 mm |
+  | Pressure | 1013.2 hPa |
+  | Blink delay | 500 ms |
+  | Step rate | 256 Hz |
+  | Angle | 45° (radians are kept) |
+  | Humidity, moisture and motor duty | % (kept as a ratio) |
+  | Gas | ppm |
+
+  Temperature stays in °C (kelvins in its tooltip).
+- **The LDR is set in lux**, from 0 to 100 000 lx on a log slider, and shows the resistance that light gives it. The board's **Dark below** setting is in lux too.
+- **A potentiometer's knob** is its share of the track in %. It gets a **Track resistance** setting (10 kΩ by default) and shows the resistance from end A to the wiper.
+- **Typing a value works the same everywhere:**
+  - Enter keeps it, and Esc puts back the old value.
+  - A value that isn't a number, or is out of range, is refused with a message under the field instead of being clamped silently.
+  - The range is written under each field, each field has its own reset, and a slider sits beside it where a range is natural.
+- **A motor's speed** reads in rad/s with rpm after it: "14.7 rad/s (140 rpm)".
+- **The MCP server's `set_inputs`** takes SI numbers, or a value written with its unit: `{"distance": "120 mm"}`, `{"ohms": "4.7k"}`.
+- **Labs saved before this change open unchanged and simulate exactly as they did.** Their values are converted when they open (30 cm becomes 0.3 m, 1013 hPa becomes 101 300 Pa).
+  - Keys that named their unit get an SI name: `distanceCm` becomes `distance`, `delayMs` becomes `delay`, `pressureHpa` becomes `pressure`, `stepsPerSecond` becomes `stepRate`, and `warnCm`, `darkPct`, `dryPct` and the board's `gasPpm` become `warnDistance`, `darkBelow`, `dryBelow` and `gasAlarm`.
+  - Lab files are now written as version 2. An older Kiungo asks to be updated rather than misreading the values.
+- **Desktop 0.13.10:** all of the above, from the shared lab.
+
+### Fixed
+- **Resistor bands for values under 10 Ω, or with more than two significant digits, were wrong.** 4.7 Ω drew as 5 Ω, and 1234 Ω drew as 1.2 kΩ without saying so. The cache of recolored resistors is also now capped at 64.
+- **`npm run parts:check` failed on `main`:** it took the generated `catalog/counts.ts` for a part.
+
+## [1.45.0] - 2026-11-12
+
+### Added
+- **The website's lab can run your own code (WP-D2).** A web program driver (`lib/lab/program.ts`), modeled on the desktop's, does the following when you press Run:
+  - It sends the session's sketch to Kiungo's compile service (`lib/lab/compile.ts`, `https://kiungo-compile.onrender.com`).
+  - It loads the Intel HEX into the shared emulator in a worker (`lib/lab/emulator-worker.ts`).
+  - It feeds the board's pins and serial to the lab.
+  - Builds come back in the desktop's `BuildResult` shape, with problems parsed by the shared `parseDiagnostics`.
+- **When the driver steps aside**, Run shows the built-in behavior and says why: there's no code, there's no Arduino Uno, or the Uno is marked Physical or Hybrid.
+- **If the compiler can't be reached or is busy**, Run falls back to the built-in behavior with a clear message instead of failing.
+- **A sketch the compiler refuses**, or one with mistakes, stops the run with its problems.
+- **The compile service is woken when the lab opens**, because its free plan sleeps.
+- **The shared lab: `ProgramDriver.start` can answer `{ ok: false, fallback: true }`**, and the lab then runs the built-in behavior and shows the message. Desktop 0.13.9 carries this change; its own runs never fall back.
+
+## [1.44.0] - 2026-11-12
+
+### Changed
+- **Every brand-teal fill now has the footer's grain.** That covers the main buttons, the chosen option in segmented controls and the sidebar, avatars, the progress fill on the download button, and the Home page's play button.
+  - The grain blends over the color, so the teal stays exactly #077a7d on average.
+  - It's static, and hidden in Windows high-contrast mode.
+  - It only appears where the color is teal: the blue, red, green, high-contrast and dark palettes, whose buttons aren't teal, stay smooth.
+- **Desktop 0.13.8:** the same grain, from the shared theme.
+
+## [1.43.0] - 2026-11-11
+
+### Changed
+- **The Home page board is now a Blink scene with one big emerald-teal play/stop button.** The "Run Blink" switch and its description underneath are gone.
+- **Still:** the real Arduino Uno R3 model holds a fixed three-quarter view from the front left, with the USB and power jacks toward you and the headers behind.
+- **Play:**
+  - The USB lead slides in from the left and plugs into the USB-B socket. The ON LED lights.
+  - A 220 Ω resistor (red, red, brown, gold) pops in and stands in pin 13.
+  - A red LED pops in with its short leg in GND and its long leg twisted onto the resistor.
+  - Each connection flashes teal as it seats.
+  - The sketch uploads (TX, RX and L flicker), then the LED and the board's L LED blink together, on and off every half second.
+  - The camera moves in on the build and sways slowly while it blinks.
+- **Stop:** the parts leave and the camera returns to the still view.
+- **Reduced motion:** the parts appear in place without flying in, and the camera holds still.
+- **Without WebGL:** the board's top view shows instead, without the button.
+- **Screen readers:** the scene's description follows each step.
+
+## [1.42.0] - 2026-11-11
+
+A cleaner desktop frame, notifications that tell you what's actually happening (with the button to act on it), a dashboard that knows the time of day, and desktop updates that publish themselves when a pull request is merged. The frame and notifications shipped in desktop 0.13.6 (#107); the greeting is desktop 0.13.7.
+
+### Added
+- **A greeting that knows the time and the calendar**, at the top of the dashboard, with your first name when you're signed in:
+  - **Good morning** from 5:00, **Good afternoon** from 12:00, **Good evening** from 18:00, and **Lock in late night** from 23:00 until 5:00.
+  - **On a public holiday, the holiday's greeting all day:** "Merry Christmas, Brad", "Happy New Year", "Happy Easter".
+  - **Kenya's public holidays** are added on a computer set to Kenyan time: Labour Day, Madaraka Day, Utamaduni Day, Mashujaa Day, Jamhuri Day and Boxing Day.
+  - Today's date sits above it. The greeting changes on the minute while Kiungo is open.
+- **Notifications that mean something**, behind the bell in the top bar. They come from what's really true on your computer:
+  - **An update ready to install**, with **Update now** (saves your projects, restarts on the new version) and **What's new**.
+  - **An update downloading**, with its progress.
+  - **An update check that failed**, with **Try again**.
+  - **Firmware can't be compiled yet**, when the Arduino toolchain is missing, with **Set it up**.
+  - **You're offline**, when signed in without a connection.
+  - **Updated to Kiungo X**, once, after an update, with **What's new**.
+- **The bell shows how many** notifications there are (3, not just a dot), on a new liquid-glass button. Each notification can be dismissed; with none, it says you're all caught up.
+
+### Changed
+- **One title bar, not two.** The separate Windows/Linux title bar is gone. The sidebar and top bar run to the top edge of the window, the window buttons sit in the top bar and follow light and dark, and you drag the window by the top bar or the sidebar's name. On macOS the traffic lights sit at the top of the sidebar.
+- **One name.** The sidebar shows "Kiungo" once, as plain text: no logo, no 2.0 badge, and no "Platform" label.
+- **A quieter top bar:** only the notification bell. The breadcrumb ("Kiungo / Dashboard"), the search box (Ctrl+K still opens commands and search, as the footer says), the "Systems nominal" label and the light/dark toggle are gone. Light and dark live in **Settings → Appearance**.
+- **One way to Settings.** The sidebar's foot has the Settings row and, below it, Sign in or your account. The second settings button next to Sign in, and Settings in the account menu, are gone.
+- **The update card in the corner** now only answers a check you start in Settings. Updates found in the background go to the notifications, so they're never shown twice.
+- The footer shows the version number instead of "Kiungo 2.0".
+
+### Removed
+- The three sample notifications ("Firmware build passed for Line Follower" and others), which were placeholders, not real events.
+
+- **Desktop updates publish themselves.** Merging a pull request that raises the desktop version now builds that version and puts it in the update feed, so every installed copy's **Check for updates** finds it. Before, someone had to run **Release the desktop app** by hand, and merged changes sat unreleased.
+- **A pull request that changes the desktop app must raise its version.** A new CI check, **Desktop · version raised for the update**, fails otherwise. Changes to tests and docs don't count.
+
+### Fixed
+- **A test that failed at random:** the one that draws every part in all three views now has a time limit that fits 88 parts.
+
+## [1.41.0] - 2026-11-11
+
+### Changed
+- **A new site footer in the logo's emerald teal.**
+  - The page melts into a pale mint, which deepens through the logo teal (#077a7d) to near-black teal at the very bottom.
+  - A two-layer film grain sits on top. It's static.
+- **The fade starts from the exact color above the footer** (the page, a section or the app canvas), so there's no seam.
+- **Text starts at the logo teal**, where white text is 5.3:1.
+- **Dark themes use deeper teals for the fade**, so no pale band glows against black.
+- **The grain is hidden in Windows high-contrast mode.**
+- **The footer's dividing lines are white again.** The page's border color had been overriding them.
+
+## [1.40.0] - 2026-11-10
+
+The Component library, rebuilt: 88 parts where there were 38, every one redrawn from its real dimensions with the engineering data behind it, and a lab that understands batteries, motor drivers and heat. Desktop 0.13.5.
+
+### Added
+- **50 new parts**, chosen from what 41 robot kits, competition builds and shops really use:
+  - **Power** (new group): 4 × AA, 9 V, 2 × 18650, 2S LiPo, 3S LiPo and 1S LiPo batteries; an LM2596 buck converter and an MT3608 boost converter; the MB102 breadboard supply; a TP4056 charger.
+  - **Buttons and controls** (new group): push button, potentiometer, joystick, IR receiver, rotary encoder, 4 × 4 keypad, slide switch, limit switch.
+  - **Drivers and switches** (new group): L298N, TB6612FNG, L293D, DRV8833, A4988, PCA9685 and an IRF520 MOSFET module. The relay moved here.
+  - **Motors and servos** (new group): N20 gear motor with encoder, MG996R servo, NEMA 17 stepper, water pump. The SG90, the TT gear motor and the 28BYJ-48 moved here.
+  - **Sensors:** TCRT5000 line sensor, FC-51 obstacle sensor, QTR-8A line array, Sharp IR ranger, wheel encoder, VL53L0X, TCS34725 color sensor, BNO055, QMC5883L compass, sound sensor, INA219.
+  - **And:** Arduino Nano; capacitor, diode, transistor and level shifter; NeoPixel ring and stick; TM1637 and MAX7219 displays; RC522 RFID reader.
+- **Engineering data on every part**, in a new panel under the views:
+  - **Power:** the supply it takes and what it draws idle, working and at worst.
+  - **Heat:** for parts that waste power, how warm they get doing a typical job, worked out from their own numbers.
+  - **Form factor:** mass, how it mounts, pin pitch, mounting holes.
+  - **Sourcing:** the real part number, its maker, whether it is still made, and a price range.
+  - **Know its limits** and **Better for a new build:** where the part falls short, with numbers, and what to use instead. An L298N turns about 1.8 W into heat at 1 A; a TB6612FNG about 0.1 W.
+- **The lab understands power:**
+  - **Batteries and converters are real supplies.** A converter's output is live only while it is fed. A board's VIN takes a battery, and the lab says when that battery is too weak or too strong for it.
+  - **A motor runs from a driver, not from a board pin.** Wiring one to a pin is an error that says what to put between them. A stepper needs both coils on one driver, and a stepper driver that limits current (the A4988) is expected to run from far more than the motor's rated voltage: the lab budgets what it really draws.
+  - **A power budget in Circuit check:** each supply with what hangs on it against what it can give, how long a battery lasts, and the parts that run warm. The lab warns before a supply is overloaded or a part overheats.
+  - A part on its own battery has to share the board's ground, and the lab says so when it doesn't.
+  - A level shifter in a wire clears the "5 V signal into a 3.3 V input" fault.
+  - **Auto-wire** sends a battery to the driver waiting for one and a motor to a free driver channel, and wires a driver's control pins.
+  - New sensors and controls bring their own knobs and readings to the lab.
+- **Your own code reaches the new parts.** Buttons, switches, knobs, the joystick and the sensors with an analog or digital output answer a program on the emulated board and in a Hybrid run, with no code written per part. A program drives motors through a driver: direction from IN1 and IN2, speed from the PWM duty, steps from STEP, and nothing while standby is low. The MG996R follows its pulse like the SG90.
+- **The lab's part search knows the new kinds.** A motor says it needs a driver and a battery says what it can power, in place of "Works with Arduino". With a motor on the canvas the search offers the driver it needs, then the battery the driver needs, and a project brief that mentions a line, a battery, a button, a compass or a keypad is matched to the part.
+- **AI clients build with the new parts.** The MCP server (now 0.2.0) lists all ten groups, gives each part's power data and limits, sends a battery to the driver waiting for one and a motor to a free channel, and says what to add first when a part has nothing to wire to yet.
+
+### Changed
+- **Every part the library already had was redrawn** from datasheet dimensions. Among the corrections: the SG90's body is 23 mm long (it was drawn at its 32 mm tab length), the TT motor is 70 × 22 × 18 mm, the breadboards are 82.5, 165.1 and 47 mm wide with a real center channel and dovetails, the Ra-02 is 17 × 16 mm, and the 28BYJ-48 takes 2037.9 steps a turn, not 2048.
+- **2D is now a labeled pinout drawing.** Each pin has a colored chip beside the part with a line to its pad; hover a chip to read what the pin does. Mounting holes show their size.
+- **Trace now draws the flow over the part itself**, numbered to match the diagram beside it. The block that makes heat glows, with its temperature.
+- **Ten groups in place of six**, in the order a build comes together: Boards, Power, Breadboards and basics, Buttons and controls, Sensors, Motors and servos, Drivers and switches, Lights and sound, Displays, Radios and tags.
+- **The website and the desktop app share one library screen**, so both have the same views, search and engineering panel.
+- Saved projects open as before: no part or pin was renamed. Two radios are stricter, as the real parts are: an RC522 or a Ra-02 LoRa module on a 5 V board now raises "5 V signal into a 3.3 V input", and a level shifter clears it.
+- The FAQ, the documentation and the page descriptions name the new groups and the real number of parts.
+- **The home page lists the real library.** Its library section counted 20 parts from an older list; it now counts and lists every part in the library, each linking to its page.
+
+### Fixed
+- **A chip's marking or a key's legend could vanish from some 3D angles.**
+- **Printing off a part's footprint wasn't drawn:** a label on a cable, traces on a flex tail.
+
+### For people adding parts
+- **One file per part:** `packages/core/src/parts/catalog/<group>/<id>.ts` holds its body, pins, Trace, engineering data and how the lab runs it. The guide is `docs/parts/AUTHORING.md`.
+- `npm run parts:check` checks a part against the rules, `npm run parts:sheet` draws it for comparing with a photo, and `npm run parts:index` lists it in the library.
+- `npm run parts:index` also writes `catalog/counts.ts`: the number of parts in all and by group, for pages that state the numbers without loading every part.
+- **Known cost:** the part data is about 240 KB of compressed JavaScript where it was about 62 KB. Every page of the website loads it, as before, because the root layout's lab-session sync imports the lab store. Loading it only on the pages that use the lab is a follow-up.
+- How the lab models supplies, motors, the power budget and heat is written up in `docs/engineering-lab-simulation.md` (section 7).
+
+## [1.39.2] - 2026-11-10
+
+### Fixed
+- **Security: the download route could be made to pass through any GitHub repository's files.** `/api/desktop/download` checked the address as text, so `..`, backslashes or encoded dots after the allowed prefix resolved to someone else's release, served from Kiungo's own address. It now parses the address and checks its host, its exact path and every segment, and fetches only an address already in that exact form.
 
 ## [1.39.1] - 2026-11-10
 
@@ -835,7 +1045,17 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
-[1.40.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.39.1...v1.40.0
+[1.54.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.53.0...v1.54.0
+[1.51.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.1...v1.51.0
+[1.46.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.0...v1.46.1
+[1.46.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.45.0...v1.46.0
+[1.45.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.44.0...v1.45.0
+[1.44.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.43.0...v1.44.0
+[1.43.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.42.0...v1.43.0
+[1.42.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.41.0...v1.42.0
+[1.41.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.40.0...v1.41.0
+[1.40.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.39.2...v1.40.0
+[1.39.2]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.39.1...v1.39.2
 [1.39.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.39.0...v1.39.1
 [1.39.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.38.2...v1.39.0
 [1.38.2]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.38.1...v1.38.2

@@ -74,7 +74,21 @@ The Engineering Lab gets a simpler top bar with the whole parts library behind *
 
 ## [1.51.1] - 2026-11-30
 
+The website hardening from #125, which reached main without its own version, and desktop 0.13.16's session and Arduino CLI fixes.
+
+### Security
+- **Every page now sends security headers (audit WEB-002):**
+  - No other site may frame Kiungo (`frame-ancestors 'none'`, `X-Frame-Options: DENY`). Before, the desktop sign-in approval page could be clickjacked.
+  - Also `nosniff`, `Referrer-Policy`, HSTS, a `Permissions-Policy` that turns off the camera, microphone and payments, and a CSP that refuses plugins and `<base>`.
+  - Scripts and connections aren't restricted yet: Firebase sign-in, Monaco, the compile service and the admin server need to be listed and checked in a browser first.
+  - Geolocation (the welcome dialog) and Web Serial (the Firmware page) keep working.
+- **Signing out ends the session on the server too (N-6).** Before, only the browser forgot it, and its refresh token stayed valid for a month. The call runs in the background; signing out never waits for it.
+- **Desktop sign-in only ever opens the Kiungo app (WEB-007).** The address the server answers with must be `kiungo://`.
+
 ### Fixed
+- **A corrupt saved sign-in no longer breaks every page (WEB-001).** It's forgotten, and you're signed out.
+- **A "not allowed" answer (403) no longer signs you out (WEB-009).** Only a 401 refreshes the session.
+- **The installer download gives up after 30 s with no answer from the host (WEB-003)** instead of hanging, and file names from the URL can't break its headers (WEB-005).
 - **Desktop 0.13.16: two account requests at once no longer sign the app out (audit DESK-001).**
   - When the access token had run out, each caller refreshed the session on its own with the same refresh token. Account import asks for two things at once, for example.
   - A refresh token can only be used once, so the second refresh was refused. The backend is now gaining replay detection (jumetra-backend audit fix BE-1), and with it that second refresh would also end the device's sign-in.

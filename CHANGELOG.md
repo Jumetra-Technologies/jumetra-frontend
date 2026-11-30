@@ -10,67 +10,9 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
-## [1.49.0] - 2026-11-12
+## [1.52.0] - 2026-11-30
 
-Board pins look like the real header, and auto-wire stops using the ICSP 5 V. Desktop 0.13.13.
-
-### Changed
-- **A board's pins are black female sockets**, as on the real header, instead of colored dots. The pin's role (power, ground, digital, PWM, analog, bus) is a thin colored ring round the socket. Once a wire is plugged in, the socket fills with that color.
-  - The ICSP header's male pins show only the ring.
-- **Pins are easier to hit and to reach by keyboard:**
-  - Each pin's target spans one pin spacing along its header and 24 px across it, so neighboring pins never overlap.
-  - Pins can be focused with Tab, with a visible outline and the pin's name shown.
-  - Screen readers hear the part, the pin and what it's wired to: "Arduino Uno D13 SCK pin, wired to LED Anode (+)".
-  - Pins on a part's card in Trace get the same.
-- The 2D drawing's header sockets are black openings with a rim, not gray squares.
-
-### Fixed
-- **Auto-wire never takes a part's power from the ICSP header.** An LDR, a display or a sensor on the Uno's right used to get its 5 V from `5V ICSP`. It now comes from the power header's 5V, wherever the part sits. The same goes for the Mega, and for a breadboard's + rail.
-  - Pins on a programming header are marked as such in the part data (`programmingHeader`).
-  - Builds that already use `5V ICSP` still open and work: it is still a real 5 V pin.
-
-## [1.48.0] - 2026-11-12
-
-In the desktop app, the code takes half the window. Desktop 0.13.12.
-
-### Changed
-- **Desktop: the code is an equal half beside the circuit.**
-  - It opens at 50 % of the width (it was 42 %).
-  - If your saved width was still the old default, it moves to 50 % once. A width you chose yourself stays.
-  - Dragging the divider or using the arrow keys on it still resizes it, from 25 % to 70 %.
-- **Desktop: Show or hide the code is also in ⋮.** The Code button in the top bar and ⌘E (Ctrl+E) stay.
-- **Desktop: hiding the code keeps the editor open behind the scenes.** Your open files and undo history are still there when you show it again.
-- **The lab's top bar fits the width it has, not the window's.** Beside the code it drops the simulated time first, then the view switch (still in ⋮ → View), then the + Add label. Run never moves or gets covered: checked at every lab width from 290 px up.
-
-### Fixed
-- **Desktop: moving a sketch file to the trash asks in the app's own dialog.** The system's confirm box blocked the whole window, Esc emergency stop for a running board included. **Keep it** is the default.
-
-## [1.47.0] - 2026-11-12
-
-A part's settings open beside the part when you click it, and the inspector panel is gone. Desktop 0.13.11.
-
-### Changed
-- **Click a part to see its properties**, in a small window beside it.
-  - It flips to the other side near the edge of the canvas and follows the part as you pan or move it. On a phone it is a sheet at the bottom of the screen.
-  - It doesn't open when you drag a part, Shift-click to pick several, or drag a selection box.
-  - Escape, a click on empty canvas, or picking more parts closes it. Clicking another part moves it there.
-  - **It never pauses the run:** turn a sensor's knob while the circuit runs and watch it react.
-- **What's in it:**
-  - The name, which you can edit, with Duplicate, Remove wires and Delete beside it.
-  - The part's settings, in SI units.
-  - **Runs on** (virtual, hybrid or physical), for boards only.
-  - **Now**: the live readings.
-  - **Pins and checks**, closed until you open it: each pin, what it's wired to, and this part's problems. The full list of problems stays in the Problems tab.
-  - The Component library link.
-  - A breadboard shows the strips in use.
-- **Click a wire for its own smaller window:** its two ends, a color (red, black, orange, yellow, green, blue, white, or Auto for the color of what it carries), the net, what it carries now, and Delete. A picked color is saved with the build and can be undone.
-- **The circuit overview is now ⋮ → Circuit summary**, in a window: ready, to wire, faults, problems, power and the legend.
-- **The inspector panel and its button are gone.** The three-view thumbnails went with it: the canvas already shows the part. Right-click → **Properties** opens a part's window. In the desktop app the command palette's "Show or hide the Inspector" is now **Show the selected part's properties**.
-- **Desktop 0.13.11:** all of the above, from the shared lab.
-
-## [1.46.3] - 2026-11-12
-
-A simpler lab top bar and the whole parts library in one place: **+ Add**. Desktop 0.13.10.
+The Engineering Lab gets a simpler top bar with the whole parts library behind **+ Add** (WP-1), a part's properties beside it instead of the inspector panel (WP-2), the code as an equal half in the desktop app (WP-4), and board pins that look like the real header (WP-5). Desktop 0.13.17 ships all of it.
 
 ### Changed
 - **The lab's top bar keeps only what you reach for.** Left to right:
@@ -92,19 +34,71 @@ A simpler lab top bar and the whole parts library in one place: **+ Add**. Deskt
   - Escape closes the window, and focus returns to + Add.
 - **The components side panel and its toggle are gone.** Parts can still be dropped onto the canvas from elsewhere.
 - The modal on the native `<dialog>` that the desktop app used is now shared from `@kiungo/ui`. The lab uses it, and the desktop's dialogs are unchanged.
-- **Desktop 0.13.10:** all of the above, from the shared lab.
-
-## [1.46.2] - 2026-11-13
+- **Click a part to see its properties**, in a small window beside it.
+  - It flips to the other side near the edge of the canvas and follows the part as you pan or move it. On a phone it is a sheet at the bottom of the screen.
+  - It doesn't open when you drag a part, Shift-click to pick several, or drag a selection box.
+  - Escape, a click on empty canvas, or picking more parts closes it. Clicking another part moves it there.
+  - **It never pauses the run:** turn a sensor's knob while the circuit runs and watch it react.
+- **What's in it:**
+  - The name, which you can edit, with Duplicate, Remove wires and Delete beside it.
+  - The part's settings, in SI units.
+  - **Runs on** (virtual, hybrid or physical), for boards only.
+  - **Now**: the live readings.
+  - **Pins and checks**, closed until you open it: each pin, what it's wired to, and this part's problems. The full list of problems stays in the Problems tab.
+  - The Component library link.
+  - A breadboard shows the strips in use.
+- **Click a wire for its own smaller window:** its two ends, a color (red, black, orange, yellow, green, blue, white, or Auto for the color of what it carries), the net, what it carries now, and Delete. A picked color is saved with the build and can be undone.
+- **The circuit overview is now ⋮ → Circuit summary**, in a window: ready, to wire, faults, problems, power and the legend.
+- **The inspector panel and its button are gone.** The three-view thumbnails went with it: the canvas already shows the part. Right-click → **Properties** opens a part's window. In the desktop app the command palette's "Show or hide the Inspector" is now **Show the selected part's properties**.
+- **Desktop: the code is an equal half beside the circuit.**
+  - It opens at 50 % of the width (it was 42 %).
+  - If your saved width was still the old default, it moves to 50 % once. A width you chose yourself stays.
+  - Dragging the divider or using the arrow keys on it still resizes it, from 25 % to 70 %.
+- **Desktop: Show or hide the code is also in ⋮.** The Code button in the top bar and ⌘E (Ctrl+E) stay.
+- **Desktop: hiding the code keeps the editor open behind the scenes.** Your open files and undo history are still there when you show it again.
+- **The lab's top bar fits the width it has, not the window's.** Beside the code it drops the simulated time first, then the view switch (still in ⋮ → View), then the + Add label. Run never moves or gets covered: checked at every lab width from 290 px up.
+- **A board's pins are black female sockets**, as on the real header, instead of colored dots. The pin's role (power, ground, digital, PWM, analog, bus) is a thin colored ring round the socket. Once a wire is plugged in, the socket fills with that color.
+  - The ICSP header's male pins show only the ring.
+- **Pins are easier to hit and to reach by keyboard:**
+  - Each pin's target spans one pin spacing along its header and 24 px across it, so neighboring pins never overlap.
+  - Pins can be focused with Tab, with a visible outline and the pin's name shown.
+  - Screen readers hear the part, the pin and what it's wired to: "Arduino Uno D13 SCK pin, wired to LED Anode (+)".
+  - Pins on a part's card in Trace get the same.
+- The 2D drawing's header sockets are black openings with a rim, not gray squares.
 
 ### Fixed
-- **Desktop 0.13.11: two account requests at once no longer sign the app out (audit DESK-001).**
+- **Desktop: moving a sketch file to the trash asks in the app's own dialog.** The system's confirm box blocked the whole window, Esc emergency stop for a running board included. **Keep it** is the default.
+- **Auto-wire never takes a part's power from the ICSP header.** An LDR, a display or a sensor on the Uno's right used to get its 5 V from `5V ICSP`. It now comes from the power header's 5V, wherever the part sits. The same goes for the Mega, and for a breadboard's + rail.
+  - Pins on a programming header are marked as such in the part data (`programmingHeader`).
+  - Builds that already use `5V ICSP` still open and work: it is still a real 5 V pin.
+
+## [1.51.1] - 2026-11-30
+
+### Fixed
+- **Desktop 0.13.16: two account requests at once no longer sign the app out (audit DESK-001).**
   - When the access token had run out, each caller refreshed the session on its own with the same refresh token. Account import asks for two things at once, for example.
   - A refresh token can only be used once, so the second refresh was refused. The backend is now gaining replay detection (jumetra-backend audit fix BE-1), and with it that second refresh would also end the device's sign-in.
   - Now every caller waits for the same refresh.
   - Signing out while a refresh is in flight stays signed out.
-- **Desktop 0.13.11: an Arduino CLI that can't be started no longer leaves things looking connected (DESK-007).**
+- **Desktop 0.13.16: an Arduino CLI that can't be started no longer leaves things looking connected (DESK-007).**
   - Before, a failed spawn of the serial monitor or the Hybrid link left the port shown as open with nothing behind it. A failed spawn of the board watcher stopped watching for good.
   - Now they close and say why, or the watcher restarts.
+
+## [1.51.0] - 2026-11-24
+
+The obstacle test (Phase Two, Stage 0): an HC-SR04 in the Engineering Lab now measures an obstacle you move in front of it, and the reading follows. Desktop 0.13.15.
+
+### Added
+- **An obstacle test in the HC-SR04's surroundings.** Select the sensor: under its inputs, its beam is drawn from above with a 10 cm board in front of it.
+  - Drag the board, or select it and use the arrow keys (a centimeter a step, ten with Shift). Left and right move it nearer and farther; up and down move it to the side.
+  - The dashed line is the echo the sensor hears, and the line under the drawing says what the sensor reads: "Sensor reads 25.0 cm".
+  - Moved out of the beam (about 15° wide), or past 4 m along the beam, there is no echo: the sensor says "No echo", a sketch's `pulseIn()` times out ("Nothing in range" in the Distance starter) and the warning outputs go off.
+  - **1 m** and **4 m** show the first meter or the whole range.
+  - In the simulated sweep the board moves between 30 and 50 cm by itself. Dragging it takes over, as changing any input does.
+- **A new input, Obstacle to the side** (−1 m to 1 m), beside **Obstacle distance**. Sessions saved before it read as they always did: the obstacle straight ahead.
+
+### Changed
+- The HC-SR04's reading comes from the obstacle's place (`lab/obstacle.ts`): the nearest point of its face inside the sensor's cone. Straight ahead that is exactly the distance set, so the lab, the sketch rules and the emulated module read what they read before.
 
 ## [1.46.1] - 2026-11-13
 
@@ -1114,6 +1108,8 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
+[1.52.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.51.1...v1.52.0
+[1.51.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.51.0...v1.51.1
 [1.51.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.1...v1.51.0
 [1.46.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.0...v1.46.1
 [1.46.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.45.0...v1.46.0

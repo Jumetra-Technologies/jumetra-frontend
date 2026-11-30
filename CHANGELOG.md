@@ -1114,11 +1114,7 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
-[1.49.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.48.0...v1.49.0
-[1.48.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.47.0...v1.48.0
-[1.47.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.3...v1.47.0
-[1.46.3]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.2...v1.46.3
-[1.46.2]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.1...v1.46.2
+[1.51.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.1...v1.51.0
 [1.46.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.0...v1.46.1
 [1.46.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.45.0...v1.46.0
 [1.45.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.44.0...v1.45.0

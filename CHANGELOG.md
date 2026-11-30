@@ -10,6 +10,18 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
+## [1.51.1] - 2026-11-30
+
+### Fixed
+- **Desktop 0.13.16: two account requests at once no longer sign the app out (audit DESK-001).**
+  - When the access token had run out, each caller refreshed the session on its own with the same refresh token. Account import asks for two things at once, for example.
+  - A refresh token can only be used once, so the second refresh was refused. The backend is now gaining replay detection (jumetra-backend audit fix BE-1), and with it that second refresh would also end the device's sign-in.
+  - Now every caller waits for the same refresh.
+  - Signing out while a refresh is in flight stays signed out.
+- **Desktop 0.13.16: an Arduino CLI that can't be started no longer leaves things looking connected (DESK-007).**
+  - Before, a failed spawn of the serial monitor or the Hybrid link left the port shown as open with nothing behind it. A failed spawn of the board watcher stopped watching for good.
+  - Now they close and say why, or the watcher restarts.
+
 ## [1.51.0] - 2026-11-24
 
 The obstacle test (Phase Two, Stage 0): an HC-SR04 in the Engineering Lab now measures an obstacle you move in front of it, and the reading follows. Desktop 0.13.15.
@@ -1034,6 +1046,7 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
+[1.51.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.51.0...v1.51.1
 [1.51.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.1...v1.51.0
 [1.46.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.0...v1.46.1
 [1.46.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.45.0...v1.46.0

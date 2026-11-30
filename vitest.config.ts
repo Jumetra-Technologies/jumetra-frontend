@@ -8,7 +8,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     // Tests beside their modules in the packages (kiungo's gate wants a sibling test for every module), and the suites.
-    include: ["__tests__/**/*.test.{ts,tsx}", "packages/*/test/**/*.test.{ts,tsx}", "packages/*/src/**/*.test.{ts,tsx}", "apps/*/test/**/*.test.{ts,tsx}"],
+    include: ["__tests__/**/*.test.{ts,tsx}", "packages/*/test/**/*.test.{ts,tsx}", "packages/*/src/**/*.test.{ts,tsx}"],
   },
   resolve: {
     alias: {

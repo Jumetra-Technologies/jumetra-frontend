@@ -9,7 +9,7 @@
  * pings it early (when the lab opens with code) so Run doesn't wait a minute.
  */
 
-import type { BuildResult } from "@kiungo/api";
+import type { BuildResult } from "./build-result";
 import { parseDiagnostics } from "@kiungo/core/build";
 
 /** Where the compile service answers. Override with NEXT_PUBLIC_COMPILE_API_URL (a local service, a preview). */

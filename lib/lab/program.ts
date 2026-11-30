@@ -13,7 +13,7 @@
  * never a blank failure. Real boards run from the Firmware page on the website.
  */
 
-import type { BuildResult } from "@kiungo/api";
+import type { BuildResult } from "./build-result";
 import type { FromWorker, ToWorker } from "@kiungo/core/emulator/protocol";
 import type { PeripheralInput } from "@kiungo/core/emulator/peripherals";
 import { boardIsReal } from "@kiungo/core/hybrid/plan";

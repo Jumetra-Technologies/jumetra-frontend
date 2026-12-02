@@ -10,6 +10,68 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
+## [1.55.0] - 2026-12-02
+
+The Engineering Lab gets a simpler top bar with the whole parts library behind **+ Add** (WP-1), a part's properties beside it instead of the inspector panel (WP-2), the code as an equal half in the desktop app (WP-4), and board pins that look like the real header (WP-5). Desktop 0.13.17 ships all of it.
+
+### Changed
+- **The lab's top bar keeps only what you reach for.** Left to right:
+  - **+ Add**, the brand teal button;
+  - the session's name and its menu;
+  - **Run / Stop**, which says what it's doing: Building…, Powering…;
+  - the simulated time;
+  - **⋮**;
+  - the 3D / 2D / Trace switch, as icons, with each view's explanation in its tooltip;
+  - the host's own buttons (the desktop's Code) and the save status.
+
+  Emergency stop stays in the bar while a real board runs.
+- **Everything else is in ⋮:** step 100 ms, reset, speed, buzzer sound, undo, redo, fit to screen, the view, opening and saving a `.kiungo.json` file, and the connection status.
+- **Run** is navy in the brand palette, so it never looks like **+ Add**. Both pass WCAG AA contrast.
+- **+ Add (or /) opens "Add a part": the whole library in a window**, instead of a side panel.
+  - Search, the ten group filters, suggestions for your build, and the starter builds are all there.
+  - The header counts the parts from the catalog.
+  - Click or Enter adds a part at the center of the canvas and closes the window. **Shift-click** (or Shift+Enter) adds and keeps it open, and each next part lands 24 px further down and right. A new part never covers one that was already there.
+  - Escape closes the window, and focus returns to + Add.
+- **The components side panel and its toggle are gone.** Parts can still be dropped onto the canvas from elsewhere.
+- The modal on the native `<dialog>` that the desktop app used is now shared from `@kiungo/ui`. The lab uses it, and the desktop's dialogs are unchanged.
+- **Click a part to see its properties**, in a small window beside it.
+  - It flips to the other side near the edge of the canvas and follows the part as you pan or move it. On a phone it is a sheet at the bottom of the screen.
+  - It doesn't open when you drag a part, Shift-click to pick several, or drag a selection box.
+  - Escape, a click on empty canvas, or picking more parts closes it. Clicking another part moves it there.
+  - **It never pauses the run:** turn a sensor's knob while the circuit runs and watch it react.
+- **What's in it:**
+  - The name, which you can edit, with Duplicate, Remove wires and Delete beside it.
+  - The part's settings, in SI units.
+  - **Runs on** (virtual, hybrid or physical), for boards only.
+  - **Now**: the live readings.
+  - **Pins and checks**, closed until you open it: each pin, what it's wired to, and this part's problems. The full list of problems stays in the Problems tab.
+  - The Component library link.
+  - A breadboard shows the strips in use.
+- **Click a wire for its own smaller window:** its two ends, a color (red, black, orange, yellow, green, blue, white, or Auto for the color of what it carries), the net, what it carries now, and Delete. A picked color is saved with the build and can be undone.
+- **The circuit overview is now ⋮ → Circuit summary**, in a window: ready, to wire, faults, problems, power and the legend.
+- **The inspector panel and its button are gone.** The three-view thumbnails went with it: the canvas already shows the part. Right-click → **Properties** opens a part's window. In the desktop app the command palette's "Show or hide the Inspector" is now **Show the selected part's properties**.
+- **Desktop: the code is an equal half beside the circuit.**
+  - It opens at 50 % of the width (it was 42 %).
+  - If your saved width was still the old default, it moves to 50 % once. A width you chose yourself stays.
+  - Dragging the divider or using the arrow keys on it still resizes it, from 25 % to 70 %.
+- **Desktop: Show or hide the code is also in ⋮.** The Code button in the top bar and ⌘E (Ctrl+E) stay.
+- **Desktop: hiding the code keeps the editor open behind the scenes.** Your open files and undo history are still there when you show it again.
+- **The lab's top bar fits the width it has, not the window's.** Beside the code it drops the simulated time first, then the view switch (still in ⋮ → View), then the + Add label. Run never moves or gets covered: checked at every lab width from 290 px up.
+- **A board's pins are black female sockets**, as on the real header, instead of colored dots. The pin's role (power, ground, digital, PWM, analog, bus) is a thin colored ring round the socket. Once a wire is plugged in, the socket fills with that color.
+  - The ICSP header's male pins show only the ring.
+- **Pins are easier to hit and to reach by keyboard:**
+  - Each pin's target spans one pin spacing along its header and 24 px across it, so neighboring pins never overlap.
+  - Pins can be focused with Tab, with a visible outline and the pin's name shown.
+  - Screen readers hear the part, the pin and what it's wired to: "Arduino Uno D13 SCK pin, wired to LED Anode (+)".
+  - Pins on a part's card in Trace get the same.
+- The 2D drawing's header sockets are black openings with a rim, not gray squares.
+
+### Fixed
+- **Desktop: moving a sketch file to the trash asks in the app's own dialog.** The system's confirm box blocked the whole window, Esc emergency stop for a running board included. **Keep it** is the default.
+- **Auto-wire never takes a part's power from the ICSP header.** An LDR, a display or a sensor on the Uno's right used to get its 5 V from `5V ICSP`. It now comes from the power header's 5V, wherever the part sits. The same goes for the Mega, and for a breadboard's + rail.
+  - Pins on a programming header are marked as such in the part data (`programmingHeader`).
+  - Builds that already use `5V ICSP` still open and work: it is still a real 5 V pin.
+
 ## [1.54.3] - 2026-12-02
 
 The website hardening from #125, which reached main without its own version, and desktop 0.13.16's session and Arduino CLI fixes.
@@ -1091,6 +1153,7 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
+[1.55.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.3...v1.55.0
 [1.54.3]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.2...v1.54.3
 [1.54.2]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.1...v1.54.2
 [1.54.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.0...v1.54.1

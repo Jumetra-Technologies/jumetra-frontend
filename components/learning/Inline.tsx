@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { isExternalHref, parseInline } from "@/lib/learning/inline";
+import { isExternalHref, isMailtoHref, parseInline } from "@/lib/learning/inline";
 
 /** Renders content strings that use the `code`, **bold**, and [label](href) markers. */
 export function Inline({ text }: { text: string }) {
@@ -23,6 +23,13 @@ export function Inline({ text }: { text: string }) {
               </strong>
             );
           case "link":
+            if (isMailtoHref(token.href)) {
+              return (
+                <a key={index} href={token.href} className="font-medium text-primary underline-offset-2 hover:underline">
+                  {token.text}
+                </a>
+              );
+            }
             return isExternalHref(token.href) ? (
               <a
                 key={index}

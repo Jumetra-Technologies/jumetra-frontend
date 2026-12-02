@@ -27,8 +27,21 @@ const changed = git("diff", "--name-only", `${base}...HEAD`)
 const appChanges = changed.filter((f) => f !== "apps/desktop/package.json" || git("diff", `${base}...HEAD`, "--", f).split("\n").some((l) => /^[+-]\s/.test(l) && !/"version"/.test(l)));
 
 const versionAt = (ref) => JSON.parse(git("show", `${ref}:apps/desktop/package.json`)).version;
-const before = versionAt(base);
+const hasApp = (ref) => {
+  try {
+    execFileSync("git", ["cat-file", "-e", `${ref}:apps/desktop/package.json`], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+};
 const after = versionAt("HEAD");
+// A base without the desktop app (it was moved out, and this brings it back) has no version to raise.
+if (!hasApp(base)) {
+  console.log(`The base has no desktop app: this brings it back at ${after}.`);
+  process.exit(0);
+}
+const before = versionAt(base);
 
 const parse = (v) => v.split(/[.+-]/).slice(0, 3).map(Number);
 const newer = (a, b) => {

@@ -10,7 +10,7 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
-## [1.52.0] - 2026-11-30
+## [1.55.0] - 2026-12-02
 
 The Engineering Lab gets a simpler top bar with the whole parts library behind **+ Add** (WP-1), a part's properties beside it instead of the inspector panel (WP-2), the code as an equal half in the desktop app (WP-4), and board pins that look like the real header (WP-5). Desktop 0.13.17 ships all of it.
 
@@ -72,7 +72,7 @@ The Engineering Lab gets a simpler top bar with the whole parts library behind *
   - Pins on a programming header are marked as such in the part data (`programmingHeader`).
   - Builds that already use `5V ICSP` still open and work: it is still a real 5 V pin.
 
-## [1.51.1] - 2026-11-30
+## [1.54.3] - 2026-12-02
 
 The website hardening from #125, which reached main without its own version, and desktop 0.13.16's session and Arduino CLI fixes.
 
@@ -97,6 +97,37 @@ The website hardening from #125, which reached main without its own version, and
 - **Desktop 0.13.16: an Arduino CLI that can't be started no longer leaves things looking connected (DESK-007).**
   - Before, a failed spawn of the serial monitor or the Hybrid link left the port shown as open with nothing behind it. A failed spawn of the board watcher stopped watching for good.
   - Now they close and say why, or the watcher restarts.
+
+## [1.54.2] - 2026-12-02
+
+The desktop app is back in this repository for now: this undoes 1.54.0's move to Jumetra-Technologies/kiungo. Kiungo's copy of the app was taken on 10 Nov (desktop 0.13.3), so the desktop work up to 0.13.15, and the open pull requests that change it, had nowhere to go. The move is done again once kiungo has caught up. Desktop stays 0.13.15, which is already published, so merging releases nothing new.
+
+### Changed
+- `apps/desktop`, `packages/api`, the desktop release workflow and its scripts, the desktop CI jobs (the version check included) and `docs/phase-two` are back as they were in 1.51.0.
+- **The home page's download comes from this repository's releases again.**
+- The desktop version check accepts a base that has no desktop app, so this pull request (and any like it) can bring the app back.
+
+### Removed
+- `__tests__/DesktopLivesInKiungo.test.ts`, which fails while the desktop code lives here.
+
+## [1.54.1] - 2026-12-01
+
+### Changed
+- **Questions about the legal documents go to the developers by email.** The Contact section at the end of each of the five legal pages lists four email addresses that open the reader's mail app, in place of the link to the GitHub organization. Mail links in content now open the mail app rather than a new tab.
+
+### Removed
+- **The Children section of the Privacy Policy**, the Terms of Service's minimum age line, and the Cookie Policy's line asking under-18s to check with an adult before allowing usage counting. All five legal pages are marked revised 1 December 2026.
+
+## [1.54.0] - 2026-11-30
+
+The desktop app moved to its own repository, [Jumetra-Technologies/kiungo](https://github.com/Jumetra-Technologies/kiungo), as agreed by the team on 9 Nov 2026. This repository is the website and the packages the website uses.
+
+### Changed
+- **The home page's download comes from the new repository.** It reads the version the app's update feed offers, then that release's files, and still offers the releases published here (up to desktop 0.13) until the first one from the new repository.
+- **The download route accepts installers from both repositories**, and no others.
+
+### Removed
+- `apps/desktop`, `packages/api`, the desktop release workflow and its scripts, the desktop CI jobs (the version check included) and `docs/phase-two`. All of them are in Jumetra-Technologies/kiungo. `__tests__/DesktopLivesInKiungo.test.ts` fails if desktop code comes back here.
 
 ## [1.51.0] - 2026-11-24
 
@@ -1122,8 +1153,11 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
-[1.52.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.51.1...v1.52.0
-[1.51.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.51.0...v1.51.1
+[1.55.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.3...v1.55.0
+[1.54.3]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.2...v1.54.3
+[1.54.2]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.1...v1.54.2
+[1.54.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.0...v1.54.1
+[1.54.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.53.0...v1.54.0
 [1.51.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.1...v1.51.0
 [1.46.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.0...v1.46.1
 [1.46.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.45.0...v1.46.0

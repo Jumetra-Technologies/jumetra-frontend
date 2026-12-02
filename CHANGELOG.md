@@ -10,6 +10,18 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
+## [1.54.2] - 2026-12-02
+
+The desktop app is back in this repository for now: this undoes 1.54.0's move to Jumetra-Technologies/kiungo. Kiungo's copy of the app was taken on 10 Nov (desktop 0.13.3), so the desktop work up to 0.13.15, and the open pull requests that change it, had nowhere to go. The move is done again once kiungo has caught up. Desktop stays 0.13.15, which is already published, so merging releases nothing new.
+
+### Changed
+- `apps/desktop`, `packages/api`, the desktop release workflow and its scripts, the desktop CI jobs (the version check included) and `docs/phase-two` are back as they were in 1.51.0.
+- **The home page's download comes from this repository's releases again.**
+- The desktop version check accepts a base that has no desktop app, so this pull request (and any like it) can bring the app back.
+
+### Removed
+- `__tests__/DesktopLivesInKiungo.test.ts`, which fails while the desktop code lives here.
+
 ## [1.54.1] - 2026-12-01
 
 ### Changed
@@ -1053,6 +1065,7 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
+[1.54.2]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.1...v1.54.2
 [1.54.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.0...v1.54.1
 [1.54.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.53.0...v1.54.0
 [1.51.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.1...v1.51.0

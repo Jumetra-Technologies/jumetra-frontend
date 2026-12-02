@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BuildResult } from "@/lib/lab/build-result";
+import type { BuildResult } from "@kiungo/api";
 import type { ToWorker } from "@kiungo/core/emulator/protocol";
 import type { LabNode } from "@kiungo/core/lab/types";
 import { compileSketch, CompileUnavailable, resetWakeForTests, wakeCompiler } from "@/lib/lab/compile";

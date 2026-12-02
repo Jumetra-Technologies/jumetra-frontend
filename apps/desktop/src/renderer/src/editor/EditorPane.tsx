@@ -8,10 +8,12 @@ import { cn } from "@kiungo/ui/cn";
 import { Menu } from "@kiungo/ui/menu";
 import { invoke, shortcut } from "../ipc";
 import { BoardHelp } from "../hardware/BoardHelp";
+import { ConfirmTrash } from "./ConfirmTrash";
 import { resolveTarget, UploadPicker, type UploadTarget } from "../hardware/UploadPicker";
 import { useBoards } from "../hardware/useBoards";
 import { BuildPanel, type BuildState, type BuildTab, type UploadState } from "./BuildPanel";
 import { languageFor, monaco } from "./monaco";
+import { attachSmartEditing, registerArduinoLanguage, TYPING_OPTIONS } from "./smart-editing";
 
 const MARKERS = "kiungo-build";
 /** After this long a build says the first one downloads the board package and libraries. */
@@ -130,6 +132,8 @@ export function EditorPane({ projectPath, board, boardPart, bridge, running, onR
   const [target, setTarget] = useState<UploadTarget | null>(() => savedTarget(projectPath));
   const [upload, setUpload] = useState<UploadState>({ status: "idle", result: null, target: null });
   const [helpOpen, setHelpOpen] = useState(false);
+  /** The file waiting for "Move to trash" in the app's dialog (never a native confirm: it would block the Esc emergency stop). */
+  const [trashing, setTrashing] = useState<string | null>(null);
 
   const chooseTarget = useCallback(
     (next: UploadTarget) => {
@@ -367,7 +371,9 @@ export function EditorPane({ projectPath, board, boardPart, bridge, running, onR
   useEffect(() => {
     if (!host.current) return;
     const dark = () => document.documentElement.dataset.theme === "dark";
+    registerArduinoLanguage();
     const instance = monaco.editor.create(host.current, {
+      ...TYPING_OPTIONS,
       model: null,
       theme: dark() ? "kiungo-dark" : "kiungo-light",
       automaticLayout: true,
@@ -382,6 +388,7 @@ export function EditorPane({ projectPath, board, boardPart, bridge, running, onR
       fixedOverflowWidgets: true,
     });
     editor.current = instance;
+    const smart = attachSmartEditing(instance);
     // The editor follows the app's light or dark mode.
     const observer = new MutationObserver(() => monaco.editor.setTheme(dark() ? "kiungo-dark" : "kiungo-light"));
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -394,6 +401,7 @@ export function EditorPane({ projectPath, board, boardPart, bridge, running, onR
     return () => {
       observer.disconnect();
       blur.dispose();
+      smart.dispose();
       for (const file of opened.values()) {
         if (file.timer) clearTimeout(file.timer);
         // Last words: send anything unsaved before the models go.
@@ -485,7 +493,7 @@ export function EditorPane({ projectPath, board, boardPart, bridge, running, onR
   };
 
   const remove = async (name: string) => {
-    if (!window.confirm(`Move ${name} to the trash? You can get it back from there.`)) return;
+    setTrashing(null);
     const result = await invoke("sketch:delete", projectPath, name);
     if (!result.ok) return setProblem(result.message);
     const file = files.current.get(name);
@@ -581,7 +589,7 @@ export function EditorPane({ projectPath, board, boardPart, bridge, running, onR
               <Menu
                 label={`More for ${name}`}
                 items={[
-                  ...(!meta?.main ? [{ id: "rename", label: "Rename", onSelect: () => setNaming({ mode: "rename", from: name }) }, { id: "delete", label: "Move to trash", danger: true, onSelect: () => void remove(name) }] : []),
+                  ...(!meta?.main ? [{ id: "rename", label: "Rename", onSelect: () => setNaming({ mode: "rename", from: name }) }, { id: "delete", label: "Move to trash…", danger: true, onSelect: () => setTrashing(name) }] : []),
                   ...(tabs.length > 1 ? [{ id: "close", label: "Close tab", onSelect: () => closeTab(name) }] : []),
                 ]}
                 buttonClassName="flex size-6 items-center justify-center rounded-[6px] text-muted opacity-0 hover:bg-muted-bg group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
@@ -656,6 +664,7 @@ export function EditorPane({ projectPath, board, boardPart, bridge, running, onR
         </div>
       ) : null}
       <BoardHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <ConfirmTrash name={trashing} onConfirm={(name) => void remove(name)} onCancel={() => setTrashing(null)} />
     </section>
   );
 }

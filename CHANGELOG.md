@@ -10,6 +10,32 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
+## [1.54.3] - 2026-12-02
+
+The website hardening from #125, which reached main without its own version, and desktop 0.13.16's session and Arduino CLI fixes.
+
+### Security
+- **Every page now sends security headers (audit WEB-002):**
+  - No other site may frame Kiungo (`frame-ancestors 'none'`, `X-Frame-Options: DENY`). Before, the desktop sign-in approval page could be clickjacked.
+  - Also `nosniff`, `Referrer-Policy`, HSTS, a `Permissions-Policy` that turns off the camera, microphone and payments, and a CSP that refuses plugins and `<base>`.
+  - Scripts and connections aren't restricted yet: Firebase sign-in, Monaco, the compile service and the admin server need to be listed and checked in a browser first.
+  - Geolocation (the welcome dialog) and Web Serial (the Firmware page) keep working.
+- **Signing out ends the session on the server too (N-6).** Before, only the browser forgot it, and its refresh token stayed valid for a month. The call runs in the background; signing out never waits for it.
+- **Desktop sign-in only ever opens the Kiungo app (WEB-007).** The address the server answers with must be `kiungo://`.
+
+### Fixed
+- **A corrupt saved sign-in no longer breaks every page (WEB-001).** It's forgotten, and you're signed out.
+- **A "not allowed" answer (403) no longer signs you out (WEB-009).** Only a 401 refreshes the session.
+- **The installer download gives up after 30 s with no answer from the host (WEB-003)** instead of hanging, and file names from the URL can't break its headers (WEB-005).
+- **Desktop 0.13.16: two account requests at once no longer sign the app out (audit DESK-001).**
+  - When the access token had run out, each caller refreshed the session on its own with the same refresh token. Account import asks for two things at once, for example.
+  - A refresh token can only be used once, so the second refresh was refused. The backend is now gaining replay detection (jumetra-backend audit fix BE-1), and with it that second refresh would also end the device's sign-in.
+  - Now every caller waits for the same refresh.
+  - Signing out while a refresh is in flight stays signed out.
+- **Desktop 0.13.16: an Arduino CLI that can't be started no longer leaves things looking connected (DESK-007).**
+  - Before, a failed spawn of the serial monitor or the Hybrid link left the port shown as open with nothing behind it. A failed spawn of the board watcher stopped watching for good.
+  - Now they close and say why, or the watcher restarts.
+
 ## [1.54.2] - 2026-12-02
 
 The desktop app is back in this repository for now: this undoes 1.54.0's move to Jumetra-Technologies/kiungo. Kiungo's copy of the app was taken on 10 Nov (desktop 0.13.3), so the desktop work up to 0.13.15, and the open pull requests that change it, had nowhere to go. The move is done again once kiungo has caught up. Desktop stays 0.13.15, which is already published, so merging releases nothing new.
@@ -1065,6 +1091,7 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
+[1.54.3]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.2...v1.54.3
 [1.54.2]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.1...v1.54.2
 [1.54.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.0...v1.54.1
 [1.54.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.53.0...v1.54.0

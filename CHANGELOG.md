@@ -10,6 +10,26 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
+## [1.57.0] - 2026-12-02
+
+The code editor types like a code editor: the caret sits exactly between characters, brackets and quotes close themselves, and Arduino code completes as you type. Desktop 0.13.19.
+
+### Fixed
+- **The caret drifted onto the characters as a line got longer.** The editor measured its characters before its code font (JetBrains Mono) had loaded, so it placed the caret by the stand-in font's narrower widths (Consolas on Windows), about two thirds of a pixel short per character: a dozen characters in, it stood on the character before. The editor now measures again once the font has loaded, and the caret is a 2 px line between characters, never a block.
+
+### Added
+- **Completions as you type in `.ino`, `.h` and `.cpp` files.** Tab or Enter takes one, and Tab moves through its blanks:
+  - Arduino's functions, ending a statement with its `;`: `digitalWrite(pin, HIGH);` with HIGH or LOW to pick, `pinMode(pin, OUTPUT);`, `delay(1000);`, `analogRead(A0)`, `tone`, `map`, `millis` and more.
+  - `Serial.` offers `begin(9600);`, `println()`, `print()`, `available()`, `read()` and the rest.
+  - Code shapes: `setup`, `loop`, `sketch` (both), `for`, `if`, `ifelse`, `while`, `switch`, `function`, `#define`, `#include`, `pin` (`const int LED_PIN = 13;`) and `blink`.
+  - The constants (`HIGH`, `LOW`, `OUTPUT`, `INPUT_PULLUP`, `LED_BUILTIN`, `A0`–`A5`), the common types, and every word already in the open files, so a name such as `LED_PIN` completes after its first use.
+- **Parameter hints.** Inside a call to an Arduino function the editor shows its parameters, with the one being typed in bold: `digitalWrite(pin, value)`.
+- **A semicolon typed inside a call's last brackets lands after them.** `delay(100|)` then `;` gives `delay(100);`, the caret after it. If the `;` is already there the caret steps past it. In a `for (…)` header, a string, a comment or the middle of a line it is typed where it is.
+
+### Changed
+- `(`, `[`, `{`, `"` and `'` close themselves, typing the closer steps over it (also one that was already there), and Backspace on an empty pair removes both. Enter between `{` and `}` indents the new line.
+- Matching brackets are highlighted and colored by pair, with a guide for the pair the caret is in.
+
 ## [1.56.0] - 2026-12-02
 
 ### Added
@@ -1175,6 +1195,7 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
+[1.57.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.56.0...v1.57.0
 [1.56.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.55.0...v1.56.0
 [1.55.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.3...v1.55.0
 [1.54.3]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.2...v1.54.3

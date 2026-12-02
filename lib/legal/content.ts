@@ -20,14 +20,26 @@ export interface LegalDocument {
 export const DRAFT_NOTICE =
   "This is a draft prepared for review by Kiungo Labs Technologies. It describes how Kiungo works today and is not yet in force.";
 
-const CONTACT = "Questions go to Kiungo Labs Technologies through [github.com/Jumetra-Technologies](https://github.com/Jumetra-Technologies).";
+/** Kiungo's developers, who answer questions about these documents. */
+export const DEVELOPER_EMAILS = [
+  "masdenmanga22@gmail.com",
+  "wakopaul8@gmail.com",
+  "jumabrian3583@gmail.com",
+  "bradr3671@gmail.com",
+];
+
+const CONTACT: Block[] = [
+  { type: "h2", text: "Contact" },
+  { type: "p", text: "Questions go to Kiungo's developers by email:" },
+  { type: "ul", items: DEVELOPER_EMAILS.map((email) => `[${email}](mailto:${email})`) },
+];
 
 export const LEGAL_DOCUMENTS: LegalDocument[] = [
   {
     slug: "terms",
     title: "Terms of Service",
     summary: "The rules for using Kiungo, what we provide, and what we don't promise.",
-    revised: "2026-10-06",
+    revised: "2026-12-01",
     blocks: [
       { type: "h2", text: "What Kiungo is" },
       {
@@ -39,7 +51,6 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         type: "ul",
         items: [
           "You may use Kiungo for learning, teaching, research and building your own projects, including in a school, club or company.",
-          "You must be at least 13 years old, or use Kiungo under the supervision of a teacher or guardian who accepts these terms for you.",
           "You are responsible for anything you do through your account, and for keeping your Google account secure.",
           "You must follow the [Acceptable Use Policy](/legal/acceptable-use).",
         ],
@@ -66,15 +77,14 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         type: "p",
         text: "We may change these terms as Kiungo develops. When we do, the revision date at the top of this page changes. If you keep using Kiungo after a change, you accept the new terms. We may suspend or close accounts that break these terms or the Acceptable Use Policy. You may stop using Kiungo at any time.",
       },
-      { type: "h2", text: "Contact" },
-      { type: "p", text: CONTACT },
+      ...CONTACT,
     ],
   },
   {
     slug: "user-agreement",
     title: "User Agreement",
     summary: "What you get with an account, what we ask of you, and what happens to your work.",
-    revised: "2026-11-11",
+    revised: "2026-12-01",
     blocks: [
       { type: "h2", text: "Accounts" },
       {
@@ -111,15 +121,14 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         type: "p",
         text: "Ask us to close your account at any time. We will remove your account record and the data tied to it from Kiungo's servers within 30 days. You can clear browser-stored sign-in and preference data by clearing site data for Kiungo.",
       },
-      { type: "h2", text: "Contact" },
-      { type: "p", text: CONTACT },
+      ...CONTACT,
     ],
   },
   {
     slug: "acceptable-use",
     title: "Acceptable Use Policy",
     summary: "What you may and may not do with Kiungo, including with real hardware.",
-    revised: "2026-10-06",
+    revised: "2026-12-01",
     blocks: [
       {
         type: "p",
@@ -156,15 +165,14 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         type: "p",
         text: "We may remove content, suspend accounts or block access to Kiungo to stop a breach of this policy. Serious or repeated breaches may lead to a closed account. Where we can, we will tell you what happened and why.",
       },
-      { type: "h2", text: "Contact" },
-      { type: "p", text: CONTACT },
+      ...CONTACT,
     ],
   },
   {
     slug: "privacy",
     title: "Privacy Policy",
     summary: "What Kiungo collects, why, where it is kept, and your choices.",
-    revised: "2026-11-11",
+    revised: "2026-12-01",
     blocks: [
       {
         type: "p",
@@ -210,25 +218,19 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
           "Allow or stop usage counting any time in Settings, Privacy. Stopping deletes what was counted for you.",
         ],
       },
-      { type: "h2", text: "Children" },
-      {
-        type: "p",
-        text: "Kiungo is built for students, including those under 18. Where a school or club signs up on behalf of pupils, the school or club is responsible for the consents its local law requires. We collect no more from a child than from anyone else.",
-      },
       { type: "h2", text: "Changes" },
       {
         type: "p",
         text: "When this policy changes, the revision date at the top of the page changes. For a change that affects what we collect or why, we will tell signed-in users inside Kiungo.",
       },
-      { type: "h2", text: "Contact" },
-      { type: "p", text: CONTACT },
+      ...CONTACT,
     ],
   },
   {
     slug: "cookies",
     title: "Cookie Policy",
     summary: "The cookies and browser storage Kiungo uses, and the usage it counts only if you allow it.",
-    revised: "2026-11-09",
+    revised: "2026-12-01",
     blocks: [
       {
         type: "p",
@@ -299,7 +301,6 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
           "Change your answer any time in **Settings, Privacy** (the gear at the bottom of the sidebar).",
           "Saying **Don't allow**, now or later, stops the counting. It also deletes the time and online status counted for your browser. The page totals don't name anyone, so they stay.",
           "Your answer is kept in this browser, so each browser you use asks once. The desktop app doesn't send usage at the moment.",
-          "If you're under 18, ask a parent, guardian or teacher before you choose **Allow**.",
         ],
       },
       { type: "h2", text: "What Kiungo keeps in your browser" },
@@ -349,8 +350,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         type: "p",
         text: "If Kiungo starts counting anything this policy doesn't describe, we'll update it and ask you again before counting it.",
       },
-      { type: "h2", text: "Contact" },
-      { type: "p", text: CONTACT },
+      ...CONTACT,
     ],
   },
 ];

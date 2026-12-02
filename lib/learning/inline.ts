@@ -55,3 +55,8 @@ export function slugify(input: string): string {
 export function isExternalHref(href: string): boolean {
   return /^https?:\/\//i.test(href);
 }
+
+/** An email address link (`mailto:`), opened by the reader's mail app rather than in a new tab. */
+export function isMailtoHref(href: string): boolean {
+  return /^mailto:/i.test(href);
+}

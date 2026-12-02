@@ -10,7 +10,8 @@ import { shortName } from "@kiungo/core/lab/session";
 import { PARTS } from "@kiungo/core/parts";
 import { COUNTS, FOOTER, HERO, HYBRID, LEARN, LIBRARY, SEO, SIMULATE, structuredData } from "@/lib/landing/content";
 import { ARTICLES, DOC_CATEGORIES, FAQ_ITEMS, MODULES, getArticle, getModule } from "@/lib/learning";
-import { LEGAL_DOCUMENTS, getLegalDocument } from "@/lib/legal/content";
+import { DEVELOPER_EMAILS, LEGAL_DOCUMENTS, getLegalDocument } from "@/lib/legal/content";
+import { ContentRenderer } from "@/components/learning/ContentRenderer";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -22,6 +23,7 @@ const STATIC_ROUTES = new Set([...NAV_ITEMS.map((item) => item.href), ...DOC_PAG
 /** True when an internal href points at a page or anchor that exists. */
 export function routeExists(href: string): boolean {
   if (/^https?:\/\//.test(href)) return true;
+  if (/^mailto:[^@\s]+@[^@\s]+$/.test(href)) return true;
   const [path, fragment] = href.split("#");
   if (path === "/learn" && fragment) return fragment === "faq" || FAQ_ITEMS.some((item) => `faq-${item.id}` === fragment);
   if (STATIC_ROUTES.has(path)) return true;
@@ -107,6 +109,34 @@ describe("legal documents", () => {
       }
     }
     expect(broken).toEqual([]);
+  });
+
+  it("sends questions to the developers by email, not to GitHub", () => {
+    expect(DEVELOPER_EMAILS).toEqual(["masdenmanga22@gmail.com", "wakopaul8@gmail.com", "jumabrian3583@gmail.com", "bradr3671@gmail.com"]);
+    for (const document of LEGAL_DOCUMENTS) {
+      const contact = document.blocks.findIndex((block) => block.type === "h2" && block.text === "Contact");
+      const after = document.blocks.slice(contact + 1);
+      const list = after.find((block) => block.type === "ul");
+      expect(list && "items" in list ? list.items : [], document.slug).toEqual(DEVELOPER_EMAILS.map((email) => `[${email}](mailto:${email})`));
+      expect(JSON.stringify(after), document.slug).not.toMatch(/github/i);
+    }
+  });
+
+  it("renders the developer emails as mail links that open the mail app", () => {
+    render(<ContentRenderer blocks={getLegalDocument("privacy")!.blocks} />);
+    for (const email of DEVELOPER_EMAILS) {
+      const link = screen.getByRole("link", { name: email });
+      expect(link).toHaveAttribute("href", `mailto:${email}`);
+      expect(link).not.toHaveAttribute("target");
+    }
+  });
+
+  it("has no section or clause about children or users' age", () => {
+    const text = JSON.stringify(LEGAL_DOCUMENTS);
+    expect(text).not.toMatch(/\bchild(ren)?\b|under 1[38]|years old|guardian|\bparents?\b|pupils|COPPA/i);
+    for (const document of LEGAL_DOCUMENTS) {
+      expect(document.blocks.some((block) => block.type === "h2" && block.text === "Children"), document.slug).toBe(false);
+    }
   });
 
   it("lists every browser storage key the app uses in the cookie policy", () => {

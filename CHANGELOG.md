@@ -10,6 +10,14 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
+## [1.54.1] - 2026-12-01
+
+### Changed
+- **Questions about the legal documents go to the developers by email.** The Contact section at the end of each of the five legal pages lists four email addresses that open the reader's mail app, in place of the link to the GitHub organization. Mail links in content now open the mail app rather than a new tab.
+
+### Removed
+- **The Children section of the Privacy Policy**, the Terms of Service's minimum age line, and the Cookie Policy's line asking under-18s to check with an adult before allowing usage counting. All five legal pages are marked revised 1 December 2026.
+
 ## [1.54.0] - 2026-11-30
 
 The desktop app moved to its own repository, [Jumetra-Technologies/kiungo](https://github.com/Jumetra-Technologies/kiungo), as agreed by the team on 9 Nov 2026. This repository is the website and the packages the website uses.
@@ -1045,6 +1053,7 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
+[1.54.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.0...v1.54.1
 [1.54.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.53.0...v1.54.0
 [1.51.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.1...v1.51.0
 [1.46.1]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.46.0...v1.46.1

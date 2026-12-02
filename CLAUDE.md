@@ -6,5 +6,5 @@
 
 ## Desktop releases
 
-- The desktop app, its checks and its releases live in [Jumetra-Technologies/kiungo](https://github.com/Jumetra-Technologies/kiungo). `__tests__/DesktopLivesInKiungo.test.ts` fails if desktop code comes back here.
-- `packages/core|ui|lab` stay here because the website uses them; kiungo has its own copy, so a change both need is made in both repositories for now.
+- Any pull request that changes the desktop app (`apps/desktop`, or `packages/api|core|ui|lab`, tests and docs aside) raises the version in `apps/desktop/package.json` (and `package-lock.json`). CI's **Desktop · version raised for the update** check fails otherwise.
+- Merging to `main` publishes that version automatically (`release-desktop.yml`): installers, the GitHub release, and the in-app update feed. Nobody needs to run the release by hand.

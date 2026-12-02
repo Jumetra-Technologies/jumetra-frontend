@@ -1,9 +1,10 @@
 {
   "name": "dashboard",
-  "version": "1.54.1",
+  "version": "1.54.2",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "predev": "node scripts/copy-monaco.mjs",
@@ -12,7 +13,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/desktop",
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm test",
@@ -21,7 +22,8 @@
     "parts:index": "node scripts/parts-index.mjs",
     "release:patch": "npm version patch --no-git-tag-version",
     "release:minor": "npm version minor --no-git-tag-version",
-    "release:major": "npm version major --no-git-tag-version"
+    "release:major": "npm version major --no-git-tag-version",
+    "desktop": "npm run dev -w @kiungo/desktop"
   },
   "dependencies": {
     "@firebase/app": "0.16.2",

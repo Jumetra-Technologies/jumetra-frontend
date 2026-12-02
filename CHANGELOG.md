@@ -10,6 +10,24 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
+## [1.58.0] - 2026-12-02
+
+Stop for builds and uploads, a time limit on uploads, and Upload to keeps the board you chose. Desktop 0.13.20.
+
+### Fixed
+- **An upload could go to a port that isn't the board.** Upload to treated every serial port as an Arduino Uno, a Bluetooth link or a built-in modem included, and when the chosen board was unplugged (to wire it) it moved by itself to the first port left. Plugged back in, the board was no longer the one chosen, so the upload went to the other port and waited there.
+  - Only a port USB says is one of the project's boards is chosen for you. Any other port is listed by its own name ("Serial port", "USB serial device") and is used only when you pick it.
+  - The board you chose stays chosen while it's unplugged ("COM5 (unplugged)"), and is chosen again when it's back: on its port, or on a new one when USB says it's the same board.
+  - Upload to can't be changed while a build or upload runs, so it always names the port being used.
+- A list of boards that arrived after a board was plugged in or out could bring back the old list.
+
+### Added
+- **Stop works for builds and uploads.** The toolbar's Stop, and a Stop beside "Uploading to the Arduino Uno on COM5…", end the build or upload and the program Arduino CLI started for it (avrdude or esptool), so the board's port is free straight away. The lab's Stop does the same for a Run on a real board.
+  - A stopped upload says "Upload stopped. The port is free, so you can upload again."; a stopped build says "Build stopped."
+  - After 5 seconds the upload line counts the seconds.
+- **Uploads have a time limit**: 60 seconds (120 for the ESP32, whose uploads are bigger). One that runs on is stopped, and says what to check: that the port is the board's (unplug it and see which port goes), the USB cable, and other programs using the board.
+- **Builds have a time limit of 15 minutes**, long enough for a first build's downloads.
+
 ## [1.57.0] - 2026-12-02
 
 The code editor types like a code editor: the caret sits exactly between characters, brackets and quotes close themselves, and Arduino code completes as you type. Desktop 0.13.19.
@@ -1195,6 +1213,7 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
+[1.58.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.57.0...v1.58.0
 [1.57.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.56.0...v1.57.0
 [1.56.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.55.0...v1.56.0
 [1.55.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.54.3...v1.55.0

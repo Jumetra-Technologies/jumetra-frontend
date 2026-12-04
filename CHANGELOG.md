@@ -10,6 +10,29 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
+## [1.59.0] - 2026-12-04
+
+The desktop code tab, rebuilt: the caret sits between letters, typing is never lost, and tabs, shortcuts and a status bar work as in VS Code. Desktop 0.14.0.
+
+### Fixed
+- **The caret could sit in the middle of a letter, further off the longer the line.** The editor measured the stand-in font before JetBrains Mono had loaded. It now waits for the code font before it's made, places the caret from the text as drawn, and measures again (for the code font only) when more of the font loads later.
+- **Closing a tab, the window or the app could lose the last few keystrokes.** Each file now has its own save queue that always writes the newest text, a tab's file is let go of only once its save is on disk (if the save fails, the tab stays open with the text), and the app asks the code tab to finish every save before a window closes, the app quits or it restarts to update. The main process writes each file one save at a time, so an older save can't land after a newer one.
+- **Ctrl+W closed the whole window** from the code tab. It now closes the tab, as in VS Code.
+- A renamed file could clash with a new file of the old name. Each open file now has an address of its own that's never reused.
+- Deleting the file on screen left an empty editor. The tab next to it is shown, or the main file.
+- Ctrl+B and Ctrl+U built and uploaded while typing in another box, such as a file name.
+- Build problems were underlined one character wide. The underline now covers the word the compiler pointed at.
+
+### Added
+- **Tabs as in VS Code:** a × on each tab, middle-click to close, Ctrl+W, Ctrl+Tab and Ctrl+Shift+Tab, right-click for Close others, Rename and Move to trash, a dot while changes aren't on disk, and the files that aren't open one click away.
+- **Ctrl+S saves now**, and the status bar shows Saving, Saved or what went wrong.
+- **A status bar** under the code: the build's problems, Ln and Col, the selection, the indent and the language.
+- **Text size:** Ctrl+= and Ctrl+− step through whole-pixel sizes, Ctrl+0 resets, and the size is remembered.
+
+### Changed
+- The toolbar is one slimmer row: Build, Run, Upload, the board, Stop, Find and Hide. Files moved to the tab strip; save state and problems to the status bar.
+- The code tab is split into small parts (the largest is under 300 lines, from 670): a document store for saving, hooks for the editor, tabs, keys, and build and upload, and components for the toolbar, tabs and status bar. New tests cover saving, closing, renaming, the shortcuts, the underlines, the code font and the main process's writes.
+
 ## [1.58.0] - 2026-12-02
 
 Stop for builds and uploads, a time limit on uploads, and Upload to keeps the board you chose. Desktop 0.13.20.
@@ -1213,6 +1236,7 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
+[1.59.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.58.0...v1.59.0
 [1.58.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.57.0...v1.58.0
 [1.57.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.56.0...v1.57.0
 [1.56.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.55.0...v1.56.0

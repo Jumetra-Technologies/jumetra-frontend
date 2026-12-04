@@ -1,9 +1,8 @@
 /**
  * The code editor's everyday helpers for Arduino code: completions as you
  * type (Tab or Enter takes one, and its Tab stops follow), parameter hints
- * inside a call, a semicolon typed inside a call's last brackets landing after
- * them, and a caret that stays exactly between characters once the editor's
- * font has loaded.
+ * inside a call, and a semicolon typed inside a call's last brackets landing
+ * after them. (The caret's font measuring is in code-font.ts.)
  */
 
 import { afterSerialDot, ARDUINO_COMPLETIONS, callAt, SERIAL_COMPLETIONS, semicolonTarget, type ArduinoCompletion } from "./arduino";
@@ -105,13 +104,7 @@ export function registerArduinoLanguage(): void {
   });
 }
 
-/**
- * Wires the per-editor helpers into one editor: the semicolon that lands
- * after a call's brackets, and re-measuring the font once it has loaded (the
- * editor measures characters as it is made; if the code font arrives after
- * that, the caret is drawn against the stand-in font's widths and drifts onto
- * the characters).
- */
+/** Wires the per-editor helpers into one editor: the semicolon that lands after a call's brackets. */
 export function attachSmartEditing(editor: monaco.editor.IStandaloneCodeEditor): monaco.IDisposable {
   const semicolon = editor.onKeyDown((e) => {
     if (e.browserEvent.key !== ";" || e.browserEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -135,25 +128,9 @@ export function attachSmartEditing(editor: monaco.editor.IStandaloneCodeEditor):
     }
   });
 
-  let gone = false;
-  const remeasure = () => {
-    if (!gone) monaco.editor.remeasureFonts();
-  };
-  const fonts = typeof document !== "undefined" ? document.fonts : undefined;
-  if (fonts) {
-    const family = editor.getOption(monaco.editor.EditorOption.fontFamily);
-    const size = editor.getOption(monaco.editor.EditorOption.fontSize);
-    // Load the code font now (a font only loads once something uses it), then measure again.
-    void fonts.load(`${size}px ${family}`).then(remeasure, () => {});
-    void fonts.ready.then(remeasure, () => {});
-    fonts.addEventListener("loadingdone", remeasure);
-  }
-
   return {
     dispose() {
-      gone = true;
       semicolon.dispose();
-      fonts?.removeEventListener("loadingdone", remeasure);
     },
   };
 }

@@ -11,6 +11,7 @@ import { Dashboard } from "./dashboard/Dashboard";
 import { Foundations } from "./foundations/Foundations";
 import { ImportDialog } from "./home/ImportDialog";
 import { NewProjectDialog } from "./home/NewProjectDialog";
+import { answerFlushRequests } from "./flush";
 import { invoke, shortcut } from "./ipc";
 import { LearningCenter } from "./learning/LearningCenter";
 import { Marketplace } from "./marketplace/Marketplace";
@@ -49,6 +50,8 @@ export function App() {
   const [downloading, setDownloading] = useState<string | null>(null);
   const signedIn = auth?.status === "signed-in";
   useAppearance(appearance);
+  // Before the window closes or Kiungo restarts to update, unsaved code is saved first.
+  useEffect(() => answerFlushRequests(), []);
   useEffect(() => {
     void invoke("projects:settings").then((s) => {
       setSyncOn(s.sync === true);

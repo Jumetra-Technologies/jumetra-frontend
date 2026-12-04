@@ -1,7 +1,7 @@
 {
   "name": "@kiungo/desktop",
   "productName": "Kiungo",
-  "version": "0.13.20",
+  "version": "0.14.0",
   "private": true,
   "description": "Kiungo 2: the desktop app for building, coding and running robotics projects.",
   "author": "Kiungo Labs Technologies",
@@ -22,6 +22,7 @@
     "hardware-check": "node scripts/hardware-check.mjs",
     "measure-budgets": "node scripts/measure-budgets.mjs",
     "spike": "tsx scripts/hybrid-spike.ts",
+    "measure-caret": "node scripts/measure-caret.mjs",
     "measure-lab": "node scripts/measure-lab.mjs"
   },
   "dependencies": {

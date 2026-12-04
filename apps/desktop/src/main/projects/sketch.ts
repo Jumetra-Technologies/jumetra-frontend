@@ -41,7 +41,15 @@ export function checkFileName(name: unknown): string | null {
 }
 
 export class SketchFiles {
+  /** Each file's writes, one after another, so an older save can never land after a newer one. */
+  private readonly writes = new Map<string, Promise<SketchResult>>();
+
   constructor(private readonly trash: (path: string) => Promise<void>) {}
+
+  /** Resolves once every write asked for so far has finished (before quitting). */
+  async idle(): Promise<void> {
+    while (this.writes.size) await Promise.allSettled([...this.writes.values()]);
+  }
 
   private dir(project: string) {
     return join(project, SKETCH_DIR);
@@ -75,13 +83,23 @@ export class SketchFiles {
     }
   }
 
-  async write(project: string, name: string, content: unknown): Promise<SketchResult> {
+  write(project: string, name: string, content: unknown): Promise<SketchResult> {
     const problem = checkFileName(name);
-    if (problem) return { ok: false, message: problem };
-    if (typeof content !== "string") return { ok: false, message: "Nothing to save." };
-    if (Buffer.byteLength(content) > MAX_FILE_BYTES) return { ok: false, message: `${name} is over 1 MB. Split it into smaller files.` };
+    if (problem) return Promise.resolve({ ok: false, message: problem });
+    if (typeof content !== "string") return Promise.resolve({ ok: false, message: "Nothing to save." });
+    if (Buffer.byteLength(content) > MAX_FILE_BYTES) return Promise.resolve({ ok: false, message: `${name} is over 1 MB. Split it into smaller files.` });
+    const path = join(this.dir(project), name);
+    const run = (this.writes.get(path) ?? Promise.resolve()).then(() => this.writeNow(path, name, content));
+    this.writes.set(path, run);
+    void run.finally(() => {
+      if (this.writes.get(path) === run) this.writes.delete(path);
+    });
+    return run;
+  }
+
+  private async writeNow(path: string, name: string, content: string): Promise<SketchResult> {
     try {
-      await writeFileAtomic(join(this.dir(project), name), content);
+      await writeFileAtomic(path, content);
       return { ok: true };
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;

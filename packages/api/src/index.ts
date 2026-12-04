@@ -428,6 +428,8 @@ export interface InvokeMap {
   "update:check": { args: []; result: UpdateInfo };
   /** Save everything, quit, install the downloaded version and open it. Refused while a board is running or uploading. */
   "update:install": { args: []; result: UpdateInstallResult };
+  /** The interface has finished every save main asked for with "app:flush" (answering its `id`). */
+  "app:flushed": { args: [id: number]; result: void };
 }
 
 /** Messages the main process sends the interface, unasked. */
@@ -444,6 +446,8 @@ export interface EventMap {
   "hybrid:link": HybridLinkEvent;
   /** Kiungo's own update moved on: checking, downloading, ready to install. */
   "update:changed": UpdateInfo;
+  /** The window is closing or Kiungo is restarting to update: finish every save, then answer "app:flushed" with this id. */
+  "app:flush": { id: number };
 }
 
 export interface HybridLinkEvent {
@@ -458,7 +462,7 @@ export interface HybridLinkEvent {
 }
 
 export type EventChannel = keyof EventMap;
-export const EVENT_CHANNELS = ["auth:changed", "boards:changed", "upload:stage", "serial:data", "serial:closed", "hybrid:link", "sync:status", "update:changed"] as const satisfies readonly EventChannel[];
+export const EVENT_CHANNELS = ["auth:changed", "boards:changed", "upload:stage", "serial:data", "serial:closed", "hybrid:link", "sync:status", "update:changed", "app:flush"] as const satisfies readonly EventChannel[];
 
 export function isEventChannel(value: unknown): value is EventChannel {
   return typeof value === "string" && (EVENT_CHANNELS as readonly string[]).includes(value);
@@ -526,6 +530,7 @@ export const INVOKE_CHANNELS = [
   "update:status",
   "update:check",
   "update:install",
+  "app:flushed",
 ] as const satisfies readonly InvokeChannel[];
 
 /** Fails to compile when a channel in InvokeMap is missing from INVOKE_CHANNELS (the preload would refuse it). */

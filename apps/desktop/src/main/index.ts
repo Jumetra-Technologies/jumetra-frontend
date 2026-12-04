@@ -94,6 +94,30 @@ const CSP = [
 
 let windowShownAt: number | null = null;
 let mainWindow: BrowserWindow | null = null;
+
+/**
+ * Before the window closes or Kiungo restarts to update, the interface is
+ * asked to finish its saves (the code editor saves a moment after typing
+ * stops), then main waits for every sketch file being written. A window that
+ * doesn't answer within `timeoutMs` (it's hung, or still loading) is closed
+ * anyway: files are written whole or not at all.
+ */
+let flushCount = 0;
+const flushWaits = new Map<number, () => void>();
+function askToFlush(win: BrowserWindow | null, timeoutMs = 3000): Promise<void> {
+  if (!win || win.isDestroyed() || win.webContents.isCrashed()) return Promise.resolve();
+  const id = ++flushCount;
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      flushWaits.delete(id);
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    flushWaits.set(id, done);
+    win.webContents.send("app:flush", { id });
+  });
+}
 let projects: ProjectService | null = null;
 
 /** Made once the app is ready: the folders it uses come from Electron. */
@@ -603,6 +627,9 @@ const handlers: Handlers = {
   "update:status": () => updateService().info(),
   "update:check": () => updateService().check(true),
   "update:install": () => updateService().install(),
+  "app:flushed": (id) => {
+    if (typeof id === "number") flushWaits.get(id)?.();
+  },
   "projects:choose-folder": async () => {
     const current = await projectService().settings();
     const folder = await chooseFolder({ title: "Where should new projects go?", buttonLabel: "Use this folder", defaultPath: current.projectsFolder, properties: ["openDirectory", "createDirectory"] });
@@ -675,6 +702,23 @@ function createWindow() {
     },
   });
   mainWindow = win;
+  // Closing (the window's ×, Alt+F4, ⌘Q): finish every save first, then close for real.
+  let flushing = false;
+  win.on("close", (event) => {
+    if (quitting || closeFlushed.has(win) || process.env.KIUNGO_MEASURE_BUDGETS) return;
+    event.preventDefault();
+    if (flushing) return;
+    flushing = true;
+    void askToFlush(win)
+      .then(() => sketchFiles.idle())
+      .finally(() => {
+        closeFlushed.add(win);
+        if (win.isDestroyed()) return;
+        // ⌘Q (or a quit from the menu) was put on hold by preventDefault: carry it on.
+        if (quitAsked) app.quit();
+        else win.close();
+      });
+  });
   win.on("closed", () => {
     if (mainWindow === win) mainWindow = null;
   });
@@ -762,6 +806,12 @@ app.whenReady().then(() => {
 
 // Finish every save before the app goes. A forced quit loses at most the change in flight: files are written whole or not at all.
 let quitting = false;
+/** A quit was asked for (⌘Q, the menu); windows that hold it up to save carry it on afterwards. */
+let quitAsked = false;
+const closeFlushed = new WeakSet<BrowserWindow>();
+app.on("before-quit", () => {
+  quitAsked = true;
+});
 function stopChildren() {
   void activity?.stop();
   updates?.stop();
@@ -772,8 +822,10 @@ function stopChildren() {
 }
 /** Before Restart to update: the board's outputs go safe and every project is saved, so the installer can close the app at once. */
 async function prepareToQuit(): Promise<void> {
+  await askToFlush(mainWindow);
   stopChildren();
   quitting = true;
+  await sketchFiles.idle();
   await projects?.closeAll();
 }
 app.on("will-quit", (event) => {
@@ -781,7 +833,10 @@ app.on("will-quit", (event) => {
   if (quitting || !projects) return;
   event.preventDefault();
   quitting = true;
-  void projects.closeAll().finally(() => app.quit());
+  void sketchFiles
+    .idle()
+    .then(() => projects?.closeAll())
+    .finally(() => app.quit());
 });
 
 app.on("window-all-closed", () => {

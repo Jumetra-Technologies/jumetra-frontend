@@ -94,3 +94,20 @@ describe("links in the sketch folder (security audit)", () => {
     expect(readFileSync(join(dir, "sketch", "motor.h"), "utf8")).toBe("// mine");
   });
 });
+
+describe("saving the same file many times at once", () => {
+  it("writes them in order, so the newest text is what's left on disk", async () => {
+    const { dir, files } = project();
+    const saves = Array.from({ length: 25 }, (_, i) => files.write(dir, "sketch.ino", `// version ${i}\n${"x".repeat(i * 1000)}`));
+    await files.idle();
+    expect((await Promise.all(saves)).every((r) => r.ok)).toBe(true);
+    expect(readFileSync(join(dir, "sketch", "sketch.ino"), "utf8").startsWith("// version 24\n")).toBe(true);
+  });
+
+  it("idle waits for every write asked for, before the app quits", async () => {
+    const { dir, files } = project();
+    void files.write(dir, "sketch.ino", "// last words\n");
+    await files.idle();
+    expect(readFileSync(join(dir, "sketch", "sketch.ino"), "utf8")).toBe("// last words\n");
+  });
+});

@@ -2,7 +2,7 @@
  * A Kiungo 2 project is a folder in an open format (PRJ-01, DSK-12):
  *
  *   My robot/
- *     kiungo.json          the project: name, board, when it was made
+ *     kiungo.json          the project: name, board, language, when it was made
  *     circuit.json         the lab build (the `.kiungo.json` session format)
  *     sketch/
  *       sketch.ino         the code
@@ -31,6 +31,9 @@ export const HISTORY_FILE = "history.json";
 export const PROJECT_FORMAT = "kiungo-project";
 export const PROJECT_VERSION = 1;
 
+/** What new projects are written in, and what a project saved before Kiungo recorded its language is. */
+export const ARDUINO_CPP = "arduino-cpp";
+
 /** `kiungo.json`. */
 export interface ProjectMeta {
   format: typeof PROJECT_FORMAT;
@@ -39,6 +42,8 @@ export interface ProjectMeta {
   name: string;
   /** The board the code is written for: a lab part id ("arduino-uno"). */
   board: string;
+  /** The language the code is written in: "arduino-cpp". */
+  language: string;
   /** The starter it was made from, or null for a blank project. */
   starter: string | null;
   createdAt: string;
@@ -137,6 +142,7 @@ export function parseProjectMeta(input: string): ProjectMeta {
     id: text(raw.id, `prj-${Date.parse(createdAt).toString(36)}`),
     name: text(raw.name, "Untitled project"),
     board: text(raw.board, "arduino-uno"),
+    language: text(raw.language, ARDUINO_CPP),
     starter: typeof raw.starter === "string" ? raw.starter : null,
     createdAt,
     updatedAt: iso(raw.updatedAt, createdAt),

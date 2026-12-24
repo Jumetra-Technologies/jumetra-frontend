@@ -15,6 +15,7 @@ import { join, resolve } from "node:path";
 import type { LabSession } from "@kiungo/core/lab/types";
 import type { ImportKind } from "@kiungo/core/project";
 import {
+  ARDUINO_CPP,
   buildStarter,
   CIRCUIT_FILE,
   circuitThumbnail,
@@ -290,7 +291,7 @@ export class ProjectService {
       folder = await this.freeFolder(projectsFolder, name);
       await mkdir(folder);
       const at = new Date().toISOString();
-      const meta: ProjectMeta = { format: PROJECT_FORMAT, version: PROJECT_VERSION, id: makeId("prj"), name, board: board.part, starter: input.starter, createdAt: at, updatedAt: at, generator: this.opts.generator, ...(from ? { importedFrom: from.source } : {}) };
+      const meta: ProjectMeta = { format: PROJECT_FORMAT, version: PROJECT_VERSION, id: makeId("prj"), name, board: board.part, language: ARDUINO_CPP, starter: input.starter, createdAt: at, updatedAt: at, generator: this.opts.generator, ...(from ? { importedFrom: from.source } : {}) };
       await writeFileAtomic(join(folder, SKETCH_DIR, SKETCH_FILE), build.code);
       await writeFileAtomic(join(folder, SKETCH_DIR, SKETCH_PROFILE_FILE), sketchProfile(board, build.libraries));
       await mkdir(join(folder, RECORDS_DIR), { recursive: true });

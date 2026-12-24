@@ -10,6 +10,14 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
+## [1.60.0] - 2026-12-24
+
+A project records its programming language. Desktop 0.14.1.
+
+### Added
+- **A project's `kiungo.json` has a `language`**, next to its board: `arduino-cpp` (Arduino C++) for every new project.
+- A project saved before this opens as Arduino C++, and its next save of `kiungo.json` writes that down. The project format is still version 1, so an older Kiungo opens newer projects too.
+
 ## [1.59.0] - 2026-12-04
 
 The desktop code tab, rebuilt: the caret sits between letters, typing is never lost, and tabs, shortcuts and a status bar work as in VS Code. Desktop 0.14.0.
@@ -1236,6 +1244,7 @@ Engineering Lab QA cycle 2. Root causes, acceptance matrix and retest steps are 
 ### Added
 - First complete release: Learning Center and Documentation (#1), System Architecture Explorer (#2), elastic scrollbars (#3), sidebar brand (#4), Settings modal (#6), landing page (#7), Component library with 34 parts in three views (#8), Engineering Lab with saved sessions, three views and circuit checks (#9), Google sign-in and account display (#10). Production API on Firebase.
 
+[1.60.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.59.0...v1.60.0
 [1.59.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.58.0...v1.59.0
 [1.58.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.57.0...v1.58.0
 [1.57.0]: https://github.com/Jumetra-Technologies/jumetra-frontend/compare/v1.56.0...v1.57.0

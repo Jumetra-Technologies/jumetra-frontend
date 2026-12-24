@@ -84,11 +84,17 @@ describe("the project files (PRJ-01, DSK-12)", () => {
   });
 
   it("kiungo.json round-trips and refuses what isn't a project", () => {
-    const meta = { format: "kiungo-project" as const, version: 1 as const, id: "prj-1", name: "Rover", board: "arduino-uno", starter: "blink", createdAt: "2026-11-02T07:00:00.000Z", updatedAt: "2026-11-02T07:00:00.000Z" };
+    const meta = { format: "kiungo-project" as const, version: 1 as const, id: "prj-1", name: "Rover", board: "arduino-uno", language: "arduino-cpp", starter: "blink", createdAt: "2026-11-02T07:00:00.000Z", updatedAt: "2026-11-02T07:00:00.000Z" };
     expect(parseProjectMeta(serializeProjectMeta(meta))).toEqual(meta);
     expect(() => parseProjectMeta("{")).toThrow(ProjectFileError);
     expect(() => parseProjectMeta(JSON.stringify({ format: "something-else" }))).toThrow(ProjectFileError);
     expect(() => parseProjectMeta(JSON.stringify({ ...meta, version: 9 }))).toThrow(/newer Kiungo/);
+  });
+
+  it("kiungo.json from before the language was recorded reads as Arduino C++, and a language this Kiungo doesn't know is kept", () => {
+    const old = { format: "kiungo-project", version: 1, id: "prj-1", name: "Rover", board: "arduino-uno", starter: null, createdAt: "2026-11-02T07:00:00.000Z", updatedAt: "2026-11-02T07:00:00.000Z" };
+    expect(parseProjectMeta(JSON.stringify(old)).language).toBe("arduino-cpp");
+    expect(parseProjectMeta(serializeProjectMeta(parseProjectMeta(JSON.stringify({ ...old, language: "micropython" })))).language).toBe("micropython");
   });
 
   it("circuit.json is the lab session file and keeps ids, so undo history still matches", () => {

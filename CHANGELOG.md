@@ -10,6 +10,14 @@ Every pull request that changes the app bumps the version (`npm run release:patc
 
 Versions before 1.2.0 were assigned after the fact to the pull requests already merged.
 
+## [1.60.0] - 2026-12-24
+
+A project records its programming language. Desktop 0.14.1.
+
+### Added
+- **A project's `kiungo.json` has a `language`**, next to its board: `arduino-cpp` (Arduino C++) for every new project.
+- A project saved before this opens as Arduino C++, and its next save of `kiungo.json` writes that down. The project format is still version 1, so an older Kiungo opens newer projects too.
+
 ## [1.59.0] - 2026-12-04
 
 The desktop code tab, rebuilt: the caret sits between letters, typing is never lost, and tabs, shortcuts and a status bar work as in VS Code. Desktop 0.14.0.

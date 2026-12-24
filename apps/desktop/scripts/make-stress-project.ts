@@ -11,7 +11,7 @@ import { planAutoWire } from "@kiungo/core/lab/autowire";
 import { getPinout } from "@kiungo/core/lab/pinout";
 import { makeId, newSession, nextLabel } from "@kiungo/core/lab/session";
 import type { LabNode, LabWire } from "@kiungo/core/lab/types";
-import { CIRCUIT_FILE, PROJECT_FILE, PROJECT_FORMAT, PROJECT_VERSION, serializeCircuit, serializeProjectMeta, SKETCH_DIR, SKETCH_FILE, BLANK_SKETCH } from "@kiungo/core/project";
+import { ARDUINO_CPP, CIRCUIT_FILE, PROJECT_FILE, PROJECT_FORMAT, PROJECT_VERSION, serializeCircuit, serializeProjectMeta, SKETCH_DIR, SKETCH_FILE, BLANK_SKETCH } from "@kiungo/core/project";
 
 const folder = process.argv[2];
 if (!folder) {
@@ -65,5 +65,5 @@ const at = new Date().toISOString();
 mkdirSync(join(folder, SKETCH_DIR), { recursive: true });
 writeFileSync(join(folder, SKETCH_DIR, SKETCH_FILE), BLANK_SKETCH);
 writeFileSync(join(folder, CIRCUIT_FILE), serializeCircuit(session, "Kiungo stress test"));
-writeFileSync(join(folder, PROJECT_FILE), serializeProjectMeta({ format: PROJECT_FORMAT, version: PROJECT_VERSION, id: makeId("prj"), name: session.name, board: "arduino-mega", starter: null, createdAt: at, updatedAt: at }));
+writeFileSync(join(folder, PROJECT_FILE), serializeProjectMeta({ format: PROJECT_FORMAT, version: PROJECT_VERSION, id: makeId("prj"), name: session.name, board: "arduino-mega", language: ARDUINO_CPP, starter: null, createdAt: at, updatedAt: at }));
 console.log(JSON.stringify({ folder, parts: nodes.length, wires: wires.length }));

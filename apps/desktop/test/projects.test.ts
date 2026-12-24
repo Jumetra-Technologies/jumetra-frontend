@@ -30,7 +30,7 @@ describe("making a project (DSK-11, DSK-12)", () => {
     expect(p.path).toBe(join(projectsFolder, "Blinky"));
     for (const f of ["kiungo.json", "circuit.json", "sketch/sketch.ino", "sketch/sketch.yaml"]) expect(existsSync(join(p.path, f)), f).toBe(true);
     expect(existsSync(join(p.path, "records"))).toBe(true);
-    expect(JSON.parse(readFileSync(join(p.path, "kiungo.json"), "utf8"))).toMatchObject({ format: "kiungo-project", name: "Blinky", board: "arduino-uno", starter: "blink" });
+    expect(JSON.parse(readFileSync(join(p.path, "kiungo.json"), "utf8"))).toMatchObject({ format: "kiungo-project", name: "Blinky", board: "arduino-uno", language: "arduino-cpp", starter: "blink" });
     expect(readFileSync(join(p.path, "sketch/sketch.ino"), "utf8")).toContain("const int LED_PIN = 13;");
     expect(readFileSync(join(p.path, "sketch/sketch.yaml"), "utf8")).toContain("fqbn: arduino:avr:uno");
     expect(p.session.nodes.map((n) => n.partId)).toEqual(["arduino-uno", "led"]);
@@ -122,6 +122,23 @@ describe("opening a project folder", () => {
     rmSync(join(p.path, "circuit.json"));
     const again = opened(await svc.openFolder(p.path));
     expect(again.session.nodes.map((n) => n.partId)).toEqual(["arduino-uno"]);
+  });
+
+  it("opens a project saved before the language was recorded as Arduino C++, and the next save writes it down", async () => {
+    const { svc } = service();
+    const p = opened(await svc.create({ name: "Older", board: "arduino-uno", starter: "blink" }));
+    await svc.close(p.path);
+    const file = join(p.path, "kiungo.json");
+    const older = JSON.parse(readFileSync(file, "utf8"));
+    delete older.language;
+    writeFileSync(file, JSON.stringify(older));
+
+    const again = opened(await svc.openFolder(p.path));
+    expect(again.meta).toMatchObject({ board: "arduino-uno", language: "arduino-cpp" });
+    expect((await svc.save(p.path, { session: { ...again.session, name: "Older v2" }, history: { past: [], future: [] } })).ok).toBe(true);
+    await svc.close(p.path);
+    expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ name: "Older v2", language: "arduino-cpp" });
+    expect(opened(await svc.openFolder(p.path)).meta.language).toBe("arduino-cpp");
   });
 
   it("cleans up what a killed write left behind", async () => {

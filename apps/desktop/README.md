@@ -20,7 +20,7 @@ Home lists your projects; **New project** makes one from blank or a starter, and
 
 | File | What |
 | --- | --- |
-| `kiungo.json` | The project: name, board, starter, dates |
+| `kiungo.json` | The project: name, board, language, starter, dates |
 | `circuit.json` | The lab build, in the website's `.kiungo.json` format |
 | `sketch/sketch.ino` | The code |
 | `sketch/sketch.yaml` | Arduino CLI profile: the board package and libraries, pinned |
